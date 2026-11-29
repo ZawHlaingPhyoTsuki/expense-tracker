@@ -71,8 +71,8 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   button: {
-    width: 40,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },

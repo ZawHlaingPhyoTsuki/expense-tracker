@@ -33,6 +33,12 @@ export const isSameDay = (a: Date, b: Date) =>
 export const monthLabel = (d: Date) =>
   d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
+export const shortMonth = (d: Date) =>
+  d.toLocaleDateString("en-GB", { month: "short" });
+
+export const longMonth = (d: Date) =>
+  d.toLocaleDateString("en-GB", { month: "long" });
+
 export const formatDay = (ts: number) =>
   new Date(ts).toLocaleDateString("en-GB", {
     weekday: "short",

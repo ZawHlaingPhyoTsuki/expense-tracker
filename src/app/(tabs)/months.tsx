@@ -1,81 +1,15 @@
-import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Bar } from "@/components/bar";
+import { MonthChart } from "@/components/month-chart";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Radius, Spacing } from "@/constants/theme";
 import { useMonthlyStats } from "@/hooks/use-monthly-stats";
 import { useTheme } from "@/hooks/use-theme";
-import { addMonths, monthLabel, startOfMonth } from "@/lib/dates";
+import { addMonths, longMonth, monthLabel } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-
-const CHART_MONTHS = 12;
-const CHART_HEIGHT = 96;
-
-const shortMonth = (d: Date) =>
-  d.toLocaleDateString("en-GB", { month: "short" });
-const longMonth = (d: Date) => d.toLocaleDateString("en-GB", { month: "long" });
-
-/** Last 12 calendar months, oldest on the left, current month highlighted. */
-function MonthChart({ totals }: { totals: [number, number][] }) {
-  const theme = useTheme();
-  const monthKey = startOfMonth().getTime();
-
-  const { items, max } = useMemo(() => {
-    const map = new Map(totals);
-    const now = new Date(monthKey);
-    const items = Array.from({ length: CHART_MONTHS }, (_, i) => {
-      const m = addMonths(now, i - (CHART_MONTHS - 1));
-      return {
-        key: m.getTime(),
-        label: shortMonth(m),
-        total: map.get(m.getTime()) ?? 0,
-        current: i === CHART_MONTHS - 1,
-      };
-    });
-    return { items, max: Math.max(1, ...items.map((i) => i.total)) };
-  }, [totals, monthKey]);
-
-  return (
-    <View style={styles.chart}>
-      {items.map((item) => {
-        const height =
-          item.total > 0 ? Math.max(8, (item.total / max) * CHART_HEIGHT) : 4;
-        return (
-          <View
-            key={item.key}
-            style={styles.chartCol}
-            accessible
-            accessibilityLabel={`${item.label}, ${formatMoney(item.total)}`}
-          >
-            <View style={styles.chartTrack}>
-              <View
-                style={[
-                  styles.chartBar,
-                  {
-                    height,
-                    backgroundColor:
-                      item.total > 0 ? theme.accent : theme.backgroundSubtle,
-                    opacity: item.total > 0 && !item.current ? 0.5 : 1,
-                  },
-                ]}
-              />
-            </View>
-            <ThemedText
-              themeColor={item.current ? "text" : "textSecondary"}
-              style={[styles.chartLabel, item.current && styles.chartLabelNow]}
-              numberOfLines={1}
-            >
-              {item.label}
-            </ThemedText>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
 
 export default function MonthsScreen() {
   const theme = useTheme();
@@ -241,16 +175,6 @@ const styles = StyleSheet.create({
   deltaText: { fontSize: 13, lineHeight: 18, fontWeight: "700" },
 
   chartWrap: { marginTop: Spacing.xl },
-  chart: { flexDirection: "row", gap: 6 },
-  chartCol: { flex: 1, alignItems: "center", gap: Spacing.sm },
-  chartTrack: {
-    height: CHART_HEIGHT,
-    width: "100%",
-    justifyContent: "flex-end",
-  },
-  chartBar: { width: "100%", borderRadius: Radius.pill },
-  chartLabel: { fontSize: 10, lineHeight: 14, fontWeight: "500" },
-  chartLabelNow: { fontWeight: "700" },
 
   listHeader: {
     flexDirection: "row",

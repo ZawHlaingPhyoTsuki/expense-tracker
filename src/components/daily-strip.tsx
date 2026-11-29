@@ -25,9 +25,16 @@ export function DailyStrip({ rows, month }: Props) {
   const theme = useTheme();
 
   const { sums, max, today, peakDay } = useMemo(() => {
+    const monthStart = startOfMonth(month).getTime();
+    const monthEnd = startOfMonth(
+      new Date(month.getFullYear(), month.getMonth() + 1, 1),
+    ).getTime();
     const n = daysInMonth(month);
     const sums = new Array<number>(n).fill(0);
-    for (const r of rows) sums[new Date(r.spentAt).getDate() - 1] += r.amount;
+    for (const r of rows) {
+      if (r.spentAt < monthStart || r.spentAt >= monthEnd) continue;
+      sums[new Date(r.spentAt).getDate() - 1] += r.amount;
+    }
     const max = Math.max(1, ...sums);
     const isCurrent = month.getTime() === startOfMonth().getTime();
     return {

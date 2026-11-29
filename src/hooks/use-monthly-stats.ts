@@ -7,7 +7,10 @@ import { compareMonths, totalsByMonth } from "@/lib/stats";
 
 export function useMonthlyStats() {
   const [retryNonce, setRetryNonce] = useState(0);
-  
+  const [queryError, setQueryError] = useState<Error | undefined>();
+  const [prevError, setPrevError] = useState<Error | undefined>();
+  const [prevUpdatedAt, setPrevUpdatedAt] = useState<Date | undefined>();
+
   const { data, error, updatedAt } = useLiveQuery(
     db
       .select({
@@ -18,6 +21,16 @@ export function useMonthlyStats() {
     [retryNonce],
   );
 
+  if (error !== prevError) {
+    setPrevError(error);
+    if (error) setQueryError(error);
+  }
+
+  if (updatedAt !== prevUpdatedAt) {
+    setPrevUpdatedAt(updatedAt);
+    if (updatedAt !== undefined) setQueryError(undefined);
+  }
+
   const loaded = updatedAt !== undefined;
   const totals = useMemo(() => totalsByMonth(data ?? []), [data]);
   const now = new Date();
@@ -27,8 +40,11 @@ export function useMonthlyStats() {
     () => compareMonths(totals, thisMonth),
     [totals, thisMonth],
   );
-  
-  const allTotal = useMemo(() => totals.reduce((sum, [, t]) => sum + t, 0), [totals]);
+
+  const allTotal = useMemo(
+    () => totals.reduce((sum, [, t]) => sum + t, 0),
+    [totals],
+  );
   const max = useMemo(() => Math.max(1, ...totals.map(([, t]) => t)), [totals]);
 
   return {
@@ -38,7 +54,7 @@ export function useMonthlyStats() {
     allTotal,
     max,
     loaded,
-    error,
+    error: queryError,
     retry: () => setRetryNonce((n) => n + 1),
   };
 }

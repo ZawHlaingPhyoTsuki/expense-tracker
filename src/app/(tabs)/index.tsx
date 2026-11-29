@@ -17,6 +17,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { addDays, addMonths, isSameDay, startOfMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { averagePerDay, summarizeMonth } from "@/lib/stats";
+import { SymbolView } from "expo-symbols";
 
 function Divider() {
   const theme = useTheme();
@@ -54,7 +55,32 @@ export default function DailyScreen() {
     ? "Spent this month"
     : `Spent in ${monthName}`;
 
-  const header = error ? undefined : (
+  const errorBanner = error ? (
+    <View style={styles.empty}>
+      <ThemedText style={styles.emptyTitle}>Could not load expenses</ThemedText>
+      <ThemedText themeColor="textSecondary" style={styles.emptyText}>
+        Check your database and try again.
+      </ThemedText>
+      <Pressable
+        accessibilityRole="button"
+        onPress={retry}
+        style={({ pressed }) => [
+          styles.retryButton,
+          {
+            backgroundColor: theme.accentSoft,
+            borderColor: theme.accent,
+            opacity: pressed ? 0.8 : 1,
+          },
+        ]}
+      >
+        <ThemedText style={[styles.retryText, { color: theme.accent }]}>
+          Retry
+        </ThemedText>
+      </Pressable>
+    </View>
+  ) : null;
+
+  const header = (
     <View style={styles.header}>
       <MonthSwitcher
         month={month}
@@ -62,25 +88,33 @@ export default function DailyScreen() {
         disableNext={isCurrentMonth}
       />
 
-      {/* Hero: sits directly on the background, no card */}
-      <View style={styles.hero}>
-        <ThemedText themeColor="textSecondary" style={styles.heroLabel}>
-          {heroLabel}
-        </ThemedText>
-        <ThemedText style={styles.total} adjustsFontSizeToFit numberOfLines={1}>
-          {formatMoney(total)}
-        </ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.heroMeta}>
-          {rows.length} {rows.length === 1 ? "expense" : "expenses"},{" "}
-          {formatMoney(avg)} a day
-        </ThemedText>
+      {errorBanner ?? (
+        <>
+          {/* Hero: sits directly on the background, no card */}
+          <View style={styles.hero}>
+            <ThemedText themeColor="textSecondary" style={styles.heroLabel}>
+              {heroLabel}
+            </ThemedText>
+            <ThemedText
+              style={styles.total}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {formatMoney(total)}
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.heroMeta}>
+              {rows.length} {rows.length === 1 ? "expense" : "expenses"},{" "}
+              {formatMoney(avg)} a day
+            </ThemedText>
 
-        <View style={styles.strip}>
-          <DailyStrip rows={rows} month={month} />
-        </View>
-      </View>
+            <View style={styles.strip}>
+              <DailyStrip rows={rows} month={month} />
+            </View>
+          </View>
 
-      <CategoryBreakdown breakdown={breakdown} total={total} />
+          <CategoryBreakdown breakdown={breakdown} total={total} />
+        </>
+      )}
     </View>
   );
 
@@ -93,32 +127,7 @@ export default function DailyScreen() {
         ListHeaderComponent={header}
         ItemSeparatorComponent={Divider}
         ListEmptyComponent={
-          error ? (
-            <View style={styles.empty}>
-              <ThemedText style={styles.emptyTitle}>
-                Could not load expenses
-              </ThemedText>
-              <ThemedText themeColor="textSecondary" style={styles.emptyText}>
-                Check your database and try again.
-              </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={retry}
-                style={({ pressed }) => [
-                  styles.retryButton,
-                  {
-                    backgroundColor: theme.accentSoft,
-                    borderColor: theme.accent,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <ThemedText style={[styles.retryText, { color: theme.accent }]}>
-                  Retry
-                </ThemedText>
-              </Pressable>
-            </View>
-          ) : loaded ? (
+          !error && loaded ? (
             <View style={styles.empty}>
               <ThemedText style={styles.emptyEmoji}>🧾</ThemedText>
               <ThemedText style={styles.emptyTitle}>No expenses yet</ThemedText>
@@ -197,9 +206,12 @@ export default function DailyScreen() {
           },
         ]}
       >
-        <ThemedText style={[styles.fabPlus, { color: theme.onAccent }]}>
-          +
-        </ThemedText>
+        <SymbolView
+          name={{ android: "add_2" }}
+          size={24}
+          tintColor={theme.onAccent}
+          weight="semibold"
+        />
       </Pressable>
 
       <AddExpenseModal
@@ -287,5 +299,4 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
-  fabPlus: { fontSize: 32, lineHeight: 36, fontWeight: "500", marginTop: -2 },
 });
