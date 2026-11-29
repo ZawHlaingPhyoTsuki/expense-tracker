@@ -1,4 +1,11 @@
+import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 import { Radius, Spacing } from "@/constants/theme";
 import { ThemedText } from "@/components/themed-text";
@@ -18,7 +25,25 @@ type Props = {
 
 export function ExpenseRow({ item, onPress, onLongPress }: Props) {
   const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const opacity = useSharedValue(reducedMotion ? 1 : 0);
+  const translateY = useSharedValue(reducedMotion ? 0 : 8);
   const time = formatTime(item.spentAt);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      opacity.set(1);
+      translateY.set(0);
+      return;
+    }
+    opacity.set(withTiming(1, { duration: 180 }));
+    translateY.set(withTiming(0, { duration: 180 }));
+  }, [opacity, reducedMotion, translateY]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
 
   return (
     <Pressable
@@ -31,29 +56,35 @@ export function ExpenseRow({ item, onPress, onLongPress }: Props) {
         pressed && { backgroundColor: theme.backgroundSubtle },
       ]}
     >
-      <View style={[styles.icon, { backgroundColor: theme.backgroundSubtle }]}>
-        <ThemedText style={styles.emoji}>{emojiFor(item.category)}</ThemedText>
-      </View>
-      <View style={styles.body}>
-        <ThemedText numberOfLines={1} style={styles.title}>
-          {item.note || item.category}
-        </ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.meta}>
-          {item.note ? `${item.category}, ${time}` : time}
-        </ThemedText>
-      </View>
-      <ThemedText style={styles.amount}>{formatMoney(item.amount)}</ThemedText>
+      <Animated.View style={[styles.content, animatedStyle]}>
+        <View
+          style={[styles.icon, { backgroundColor: theme.backgroundSubtle }]}
+        >
+          <ThemedText style={styles.emoji}>{emojiFor(item.category)}</ThemedText>
+        </View>
+        <View style={styles.body}>
+          <ThemedText numberOfLines={1} style={styles.title}>
+            {item.note || item.category}
+          </ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.meta}>
+            {item.note ? `${item.category}, ${time}` : time}
+          </ThemedText>
+        </View>
+        <ThemedText style={styles.amount}>{formatMoney(item.amount)}</ThemedText>
+      </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.md,
+  },
+  content: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.md,
-    paddingVertical: Spacing.md,
-    borderRadius: Radius.md,
   },
   icon: {
     width: ROW_ICON_SIZE,
