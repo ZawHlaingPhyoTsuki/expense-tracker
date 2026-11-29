@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -36,19 +36,26 @@ type BarProps = {
 function DailyBar({ height, color, opacity, index, animateKey }: BarProps) {
   const reducedMotion = useReducedMotion();
   const h = useSharedValue(reducedMotion ? height : 0);
+  const lastKey = useRef<number | null>(null);
 
   useEffect(() => {
     if (reducedMotion) {
       h.set(height);
+      lastKey.current = animateKey;
       return;
     }
-    h.set(0);
-    h.set(
-      withDelay(
-        Math.min(index * 8, 90),
-        withTiming(height, { duration: 160 }),
-      ),
-    );
+    if (lastKey.current !== animateKey) {
+      lastKey.current = animateKey;
+      h.set(0);
+      h.set(
+        withDelay(
+          Math.min(index * 8, 90),
+          withTiming(height, { duration: 160 }),
+        ),
+      );
+      return;
+    }
+    h.set(withTiming(height, { duration: 150 }));
   }, [animateKey, h, height, index, reducedMotion]);
 
   const style = useAnimatedStyle(() => ({

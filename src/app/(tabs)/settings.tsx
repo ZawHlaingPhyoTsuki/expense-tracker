@@ -92,7 +92,8 @@ function ThemeTile({
   const p = item[resolvedScheme];
   const borderProgress = useSharedValue(selected ? 1 : 0);
   const scale = useSharedValue(1);
-  const checkOpacity = useSharedValue(0);
+  const checkOpacity = useSharedValue(selected ? 1 : 0);
+  const wasSelected = useRef(selected);
 
   useEffect(() => {
     const to = selected ? 1 : 0;
@@ -101,7 +102,7 @@ function ThemeTile({
         ? to
         : withTiming(to, { duration: 180, easing: Easing.out(Easing.cubic) }),
     );
-    if (selected) {
+    if (selected && !wasSelected.current) {
       scale.set(
         reducedMotion
           ? 1
@@ -110,11 +111,16 @@ function ThemeTile({
               withTiming(1, { duration: 120 }),
             ),
       );
+      checkOpacity.set(reducedMotion ? 1 : 0);
       checkOpacity.set(reducedMotion ? 1 : withTiming(1, { duration: 150 }));
+    } else if (selected) {
+      scale.set(1);
+      checkOpacity.set(1);
     } else {
       scale.set(1);
       checkOpacity.set(0);
     }
+    wasSelected.current = selected;
   }, [borderProgress, checkOpacity, reducedMotion, scale, selected]);
 
   const tileStyle = useAnimatedStyle(() => ({
