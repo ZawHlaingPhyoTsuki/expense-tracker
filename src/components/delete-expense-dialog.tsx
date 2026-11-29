@@ -7,6 +7,7 @@ import { ThemedText } from "@/components/themed-text";
 import { db } from "@/db/client";
 import { expensesTable, type Expense } from "@/db/schema";
 import { useTheme } from "@/hooks/use-theme";
+import { emojiFor } from "@/lib/categories";
 import { formatMoney } from "@/lib/money";
 
 type Props = { expense: Expense | null; onClose: () => void };
@@ -41,28 +42,34 @@ export function DeleteExpenseDialog({ expense, onClose }: Props) {
       statusBarTranslucent
       navigationBarTranslucent
     >
-      <Pressable
-        accessible={false}
-        style={styles.backdrop}
-        onPress={close}
-      >
+      <Pressable accessible={false} style={styles.backdrop} onPress={close}>
         <Pressable
           accessible={false}
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.backgroundElement,
-              borderColor: theme.border,
-            },
-          ]}
+          style={[styles.card, { backgroundColor: theme.background }]}
           onPress={() => {}}
         >
-          <ThemedText style={styles.title}>Delete expense?</ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.body}>
-            {expense
-              ? `${formatMoney(expense.amount)} · ${expense.note || expense.category}`
-              : ""}
-          </ThemedText>
+          <ThemedText style={styles.title}>Delete this expense?</ThemedText>
+
+          {/* The expense being deleted, shown like its row on the list */}
+          {expense ? (
+            <View
+              style={[
+                styles.preview,
+                { backgroundColor: theme.backgroundSubtle },
+              ]}
+            >
+              <ThemedText style={styles.emoji}>
+                {emojiFor(expense.category)}
+              </ThemedText>
+              <ThemedText numberOfLines={1} style={styles.previewTitle}>
+                {expense.note || expense.category}
+              </ThemedText>
+              <ThemedText style={styles.previewAmount}>
+                {formatMoney(expense.amount)}
+              </ThemedText>
+            </View>
+          ) : null}
+
           <ThemedText themeColor="textSecondary" style={styles.note}>
             This cannot be undone.
           </ThemedText>
@@ -74,15 +81,13 @@ export function DeleteExpenseDialog({ expense, onClose }: Props) {
               disabled={deleting}
               style={({ pressed }) => [
                 styles.button,
-                styles.cancelButton,
                 {
-                  borderColor: theme.border,
                   backgroundColor: theme.backgroundSubtle,
                   opacity: deleting ? 0.5 : pressed ? 0.8 : 1,
                 },
               ]}
             >
-              <ThemedText style={styles.buttonText}>Cancel</ThemedText>
+              <ThemedText style={styles.buttonText}>Keep</ThemedText>
             </Pressable>
 
             <Pressable
@@ -111,31 +116,47 @@ export function DeleteExpenseDialog({ expense, onClose }: Props) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "center",
     padding: Spacing.xl,
   },
   card: {
-    borderWidth: 1,
     borderRadius: Radius.lg,
     padding: Spacing.xl,
-    gap: Spacing.sm,
+    gap: Spacing.md,
   },
-  title: { fontSize: 20, lineHeight: 26, fontWeight: "700" },
-  body: { fontSize: 15, lineHeight: 22 },
+  title: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "700",
+    letterSpacing: -0.3,
+  },
+  preview: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+  },
+  emoji: { fontSize: 22, lineHeight: 28 },
+  previewTitle: { flex: 1, fontSize: 15, lineHeight: 22, fontWeight: "600" },
+  previewAmount: {
+    fontSize: 15,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
   note: { fontSize: 13, lineHeight: 18 },
   actions: {
     flexDirection: "row",
     gap: Spacing.sm,
-    marginTop: Spacing.md,
+    marginTop: Spacing.sm,
   },
   button: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: Radius.md,
+    minHeight: 52,
+    borderRadius: Radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
-  cancelButton: { borderWidth: 1 },
   buttonText: { fontSize: 15, fontWeight: "700" },
 });

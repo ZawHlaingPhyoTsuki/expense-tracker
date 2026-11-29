@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,8 +54,7 @@ function Chip({
       style={({ pressed }) => [
         styles.chip,
         {
-          borderColor: active ? theme.accent : theme.border,
-          backgroundColor: active ? theme.accentSoft : theme.backgroundElement,
+          backgroundColor: active ? theme.accent : theme.backgroundSubtle,
           opacity: pressed ? 0.75 : 1,
         },
       ]}
@@ -63,7 +62,7 @@ function Chip({
       <ThemedText
         style={[
           styles.chipText,
-          { color: active ? theme.accent : theme.text },
+          { color: active ? theme.onAccent : theme.text },
           active && styles.chipTextActive,
         ]}
       >
@@ -82,6 +81,7 @@ type Props = {
 export function AddExpenseModal({ visible, onClose, expense }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const [amount, setAmount] = useState(() =>
     expense ? formatAmountInput(expense.amount) : "",
@@ -102,7 +102,8 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
   const isCustom = !isToday && !isYesterday;
 
   const parsed = parseAmount(amount);
-  const previewInvalid = amount.includes("+") && parsed === null;
+  const hasPlus = amount.includes("+");
+  const previewInvalid = hasPlus && parsed === null;
 
   function pickDate() {
     DateTimePickerAndroid.open({
@@ -166,7 +167,6 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
             {
               paddingTop: insets.top + Spacing.sm,
               backgroundColor: theme.background,
-              borderBottomColor: theme.border,
             },
           ]}
         >
@@ -192,37 +192,29 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
           </Pressable>
         </View>
 
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.screen}
-        >
+        <KeyboardAvoidingView behavior="padding" style={styles.screen}>
           <ScrollView
+            ref={scrollRef}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
-            <View
-              style={[
-                styles.amountCard,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.border,
-                },
-              ]}
-            >
-              <ThemedText type="label" themeColor="textSecondary">
-                Amount ({CURRENCY})
-              </ThemedText>
+            {/* Amount hero: big number, no box */}
+            <View style={styles.amountBlock}>
               <View style={styles.amountRow}>
-                <View style={{ flex: 1 }}>
-                  <ThemedInput
-                    value={amount}
-                    onChangeText={setAmount}
-                    placeholder="0.00"
-                    keyboardType="decimal-pad"
-                    autoFocus
-                    style={styles.amountInput}
-                  />
-                </View>
+                <ThemedText themeColor="textSecondary" style={styles.currency}>
+                  {CURRENCY}
+                </ThemedText>
+                <TextInput
+                  value={amount}
+                  onChangeText={setAmount}
+                  placeholder="0"
+                  placeholderTextColor={theme.textSecondary}
+                  keyboardType="decimal-pad"
+                  autoFocus
+                  selectionColor={theme.accent}
+                  accessibilityLabel={`Amount in ${CURRENCY}`}
+                  style={[styles.amountInput, { color: theme.text }]}
+                />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Add another amount"
@@ -232,35 +224,36 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                   style={({ pressed }) => [
                     styles.plus,
                     {
-                      backgroundColor: theme.accentSoft,
-                      borderColor: theme.accent,
-                      opacity: pressed ? 0.75 : 1,
+                      backgroundColor: theme.backgroundSubtle,
+                      opacity: pressed ? 0.7 : 1,
                     },
                   ]}
                 >
-                  <ThemedText style={[styles.plusText, { color: theme.accent }]}>
-                    +
-                  </ThemedText>
+                  <ThemedText style={styles.plusText}>+</ThemedText>
                 </Pressable>
               </View>
-              {amount.includes("+") && (
-                <ThemedText
-                  style={[
-                    styles.preview,
-                    { color: previewInvalid ? theme.danger : theme.accent },
-                  ]}
-                >
-                  {previewInvalid
-                    ? "Check the numbers"
-                    : `= ${formatMoney(parsed ?? 0)}`}
-                </ThemedText>
-              )}
+              <ThemedText
+                style={[
+                  styles.preview,
+                  {
+                    color: previewInvalid
+                      ? theme.danger
+                      : hasPlus
+                        ? theme.accent
+                        : theme.textSecondary,
+                  },
+                ]}
+              >
+                {previewInvalid
+                  ? "Check the numbers"
+                  : hasPlus
+                    ? `= ${formatMoney(parsed ?? 0)}`
+                    : "Add several amounts with +, like 45+25"}
+              </ThemedText>
             </View>
 
             <View style={styles.section}>
-              <ThemedText type="label" themeColor="textSecondary">
-                Category
-              </ThemedText>
+              <ThemedText type="smallBold">Category</ThemedText>
               <View style={styles.chips}>
                 {CATEGORIES.map((c) => (
                   <Chip
@@ -274,9 +267,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
             </View>
 
             <View style={styles.section}>
-              <ThemedText type="label" themeColor="textSecondary">
-                Date
-              </ThemedText>
+              <ThemedText type="smallBold">Date</ThemedText>
               <View style={styles.chips}>
                 <Chip
                   label="Today"
@@ -299,15 +290,19 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
             </View>
 
             <View style={styles.section}>
-              <ThemedText type="label" themeColor="textSecondary">
-                Note (optional)
-              </ThemedText>
+              <ThemedText type="smallBold">Note</ThemedText>
               <ThemedInput
                 value={note}
                 onChangeText={setNote}
                 placeholder="Lunch, coffee, taxi…"
                 returnKeyType="done"
                 onSubmitEditing={() => void save()}
+                onFocus={() =>
+                  setTimeout(
+                    () => scrollRef.current?.scrollToEnd({ animated: true }),
+                    150,
+                  )
+                }
               />
             </View>
           </ScrollView>
@@ -318,7 +313,6 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
               {
                 paddingBottom: insets.bottom + Spacing.md,
                 backgroundColor: theme.background,
-                borderTopColor: theme.border,
               },
             ]}
           >
@@ -360,52 +354,54 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerTitle: { fontSize: 24, lineHeight: 30 },
+  headerTitle: { fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
   headerAction: { fontSize: 16, fontWeight: "600" },
-  content: { padding: Spacing.xl, paddingBottom: Spacing.xl, gap: Spacing.xl },
-  amountCard: {
-    padding: Spacing.lg,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    gap: Spacing.sm,
+  content: {
+    padding: Spacing.xl,
+    paddingBottom: Spacing.xl,
+    gap: Spacing.xxl,
   },
-  amountRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
+
+  amountBlock: { gap: Spacing.xs },
+  amountRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  currency: { fontSize: 40, lineHeight: 56, fontWeight: "600" },
   amountInput: {
-    fontSize: 32,
+    flex: 1,
+    fontSize: 56,
     fontWeight: "700",
-    letterSpacing: -0.5,
-    minHeight: 60,
+    letterSpacing: -2,
+    minHeight: 72,
+    padding: 0,
+    fontVariant: ["tabular-nums"],
   },
-  preview: { fontSize: 14, fontWeight: "600" },
   plus: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
   },
-  plusText: { fontSize: 28, lineHeight: 32, fontWeight: "600" },
-  section: { gap: Spacing.sm },
+  plusText: { fontSize: 26, lineHeight: 30, fontWeight: "600", marginTop: -2 },
+  preview: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
+
+  section: { gap: Spacing.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   chip: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: Radius.pill,
-    borderWidth: 1,
   },
   chipText: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
   chipTextActive: { fontWeight: "700" },
+
   footer: {
     paddingTop: Spacing.md,
     paddingHorizontal: Spacing.xl,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   save: {
-    minHeight: 54,
-    borderRadius: Radius.md,
+    minHeight: 56,
+    borderRadius: Radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
