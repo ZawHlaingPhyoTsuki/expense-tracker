@@ -10,6 +10,14 @@ import { formatMoney } from "@/lib/money";
 
 const MAX_HEIGHT = 64;
 
+function ordinal(n: number) {
+  if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
+  if (n % 10 === 1) return `${n}st`;
+  if (n % 10 === 2) return `${n}nd`;
+  if (n % 10 === 3) return `${n}rd`;
+  return `${n}th`;
+}
+
 type Props = { rows: Expense[]; month: Date };
 
 /** One bar per calendar day of the month. Height = that day's spending. */
@@ -37,7 +45,7 @@ export function DailyStrip({ rows, month }: Props) {
       accessible
       accessibilityLabel={
         hasData
-          ? `Daily spending. Highest day was the ${peakDay}th at ${formatMoney(sums[peakDay - 1])}.`
+          ? `Daily spending. Highest day was the ${ordinal(peakDay)} at ${formatMoney(sums[peakDay - 1])}.`
           : "Daily spending. No expenses yet."
       }
     >

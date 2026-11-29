@@ -21,10 +21,11 @@ const longMonth = (d: Date) => d.toLocaleDateString("en-GB", { month: "long" });
 /** Last 12 calendar months, oldest on the left, current month highlighted. */
 function MonthChart({ totals }: { totals: [number, number][] }) {
   const theme = useTheme();
+  const monthKey = startOfMonth().getTime();
 
   const { items, max } = useMemo(() => {
     const map = new Map(totals);
-    const now = startOfMonth();
+    const now = new Date(monthKey);
     const items = Array.from({ length: CHART_MONTHS }, (_, i) => {
       const m = addMonths(now, i - (CHART_MONTHS - 1));
       return {
@@ -35,7 +36,7 @@ function MonthChart({ totals }: { totals: [number, number][] }) {
       };
     });
     return { items, max: Math.max(1, ...items.map((i) => i.total)) };
-  }, [totals]);
+  }, [totals, monthKey]);
 
   return (
     <View style={styles.chart}>
@@ -79,12 +80,11 @@ function MonthChart({ totals }: { totals: [number, number][] }) {
 export default function MonthsScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { totals, stats, allTotal, max, loaded, error, retry } =
+  const { totals, stats, thisMonth, allTotal, max, loaded, error, retry } =
     useMonthlyStats();
 
   const { thisTotal, lastTotal, diff, pct } = stats;
-  const now = new Date();
-  const lastName = longMonth(addMonths(now, -1));
+  const lastName = longMonth(addMonths(thisMonth, -1));
 
   const diffColor =
     diff > 0 ? theme.danger : diff < 0 ? theme.good : theme.textSecondary;
@@ -142,7 +142,7 @@ export default function MonthsScreen() {
             {/* Hero */}
             <View style={styles.hero}>
               <ThemedText themeColor="textSecondary" style={styles.heroLabel}>
-                {longMonth(now)} so far
+                {longMonth(thisMonth)} so far
               </ThemedText>
               <ThemedText
                 style={styles.total}
