@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -5,10 +6,75 @@ import { Bar } from "@/components/bar";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Radius, Spacing } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
 import { useMonthlyStats } from "@/hooks/use-monthly-stats";
-import { addMonths, monthLabel } from "@/lib/dates";
+import { useTheme } from "@/hooks/use-theme";
+import { addMonths, monthLabel, startOfMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+
+const CHART_MONTHS = 12;
+const CHART_HEIGHT = 96;
+
+const shortMonth = (d: Date) =>
+  d.toLocaleDateString("en-GB", { month: "short" });
+const longMonth = (d: Date) => d.toLocaleDateString("en-GB", { month: "long" });
+
+/** Last 12 calendar months, oldest on the left, current month highlighted. */
+function MonthChart({ totals }: { totals: [number, number][] }) {
+  const theme = useTheme();
+
+  const { items, max } = useMemo(() => {
+    const map = new Map(totals);
+    const now = startOfMonth();
+    const items = Array.from({ length: CHART_MONTHS }, (_, i) => {
+      const m = addMonths(now, i - (CHART_MONTHS - 1));
+      return {
+        key: m.getTime(),
+        label: shortMonth(m),
+        total: map.get(m.getTime()) ?? 0,
+        current: i === CHART_MONTHS - 1,
+      };
+    });
+    return { items, max: Math.max(1, ...items.map((i) => i.total)) };
+  }, [totals]);
+
+  return (
+    <View style={styles.chart}>
+      {items.map((item) => {
+        const height =
+          item.total > 0 ? Math.max(8, (item.total / max) * CHART_HEIGHT) : 4;
+        return (
+          <View
+            key={item.key}
+            style={styles.chartCol}
+            accessible
+            accessibilityLabel={`${item.label}, ${formatMoney(item.total)}`}
+          >
+            <View style={styles.chartTrack}>
+              <View
+                style={[
+                  styles.chartBar,
+                  {
+                    height,
+                    backgroundColor:
+                      item.total > 0 ? theme.accent : theme.backgroundSubtle,
+                    opacity: item.total > 0 && !item.current ? 0.5 : 1,
+                  },
+                ]}
+              />
+            </View>
+            <ThemedText
+              themeColor={item.current ? "text" : "textSecondary"}
+              style={[styles.chartLabel, item.current && styles.chartLabelNow]}
+              numberOfLines={1}
+            >
+              {item.label}
+            </ThemedText>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function MonthsScreen() {
   const theme = useTheme();
@@ -17,9 +83,21 @@ export default function MonthsScreen() {
     useMonthlyStats();
 
   const { thisTotal, lastTotal, diff, pct } = stats;
+  const now = new Date();
+  const lastName = longMonth(addMonths(now, -1));
+
   const diffColor =
     diff > 0 ? theme.danger : diff < 0 ? theme.good : theme.textSecondary;
-  const arrow = diff > 0 ? "↑" : diff < 0 ? "↓" : "–";
+  const arrow = diff > 0 ? "↑" : diff < 0 ? "↓" : "";
+
+  const deltaText =
+    lastTotal === 0
+      ? `Nothing recorded in ${lastName}`
+      : diff === 0
+        ? `Same as ${lastName}`
+        : `${arrow} ${formatMoney(Math.abs(diff))}${
+            pct !== null ? ` (${diff > 0 ? "+" : ""}${pct}%)` : ""
+          } vs ${lastName}`;
 
   return (
     <ThemedView style={styles.screen}>
@@ -35,19 +113,11 @@ export default function MonthsScreen() {
         </ThemedText>
 
         {error ? (
-          <View
-            style={[
-              styles.empty,
-              {
-                backgroundColor: theme.backgroundElement,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <ThemedText style={styles.errorTitle}>
+          <View style={styles.empty}>
+            <ThemedText style={styles.emptyTitle}>
               Could not load months
             </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.errorText}>
+            <ThemedText themeColor="textSecondary" style={styles.emptyText}>
               Check your database and try again.
             </ThemedText>
             <Pressable
@@ -69,43 +139,18 @@ export default function MonthsScreen() {
           </View>
         ) : (
           <>
-            <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-              {totals.length} {totals.length === 1 ? "month" : "months"} tracked
-              · {formatMoney(allTotal)} total
-            </ThemedText>
-
-            <View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.border,
-                },
-              ]}
-            >
-              <ThemedText type="label" themeColor="textSecondary">
-                This month vs last month
+            {/* Hero */}
+            <View style={styles.hero}>
+              <ThemedText themeColor="textSecondary" style={styles.heroLabel}>
+                {longMonth(now)} so far
               </ThemedText>
-
-              <View style={styles.compareRow}>
-                <View style={styles.compareCol}>
-                  <ThemedText themeColor="textSecondary" style={styles.small}>
-                    {monthLabel(new Date())}
-                  </ThemedText>
-                  <ThemedText style={styles.big}>
-                    {formatMoney(thisTotal)}
-                  </ThemedText>
-                </View>
-                <View style={[styles.compareCol, styles.compareRight]}>
-                  <ThemedText themeColor="textSecondary" style={styles.small}>
-                    {monthLabel(addMonths(new Date(), -1))}
-                  </ThemedText>
-                  <ThemedText style={styles.big}>
-                    {formatMoney(lastTotal)}
-                  </ThemedText>
-                </View>
-              </View>
-
+              <ThemedText
+                style={styles.total}
+                adjustsFontSizeToFit
+                numberOfLines={1}
+              >
+                {formatMoney(thisTotal)}
+              </ThemedText>
               <View
                 style={[
                   styles.delta,
@@ -113,45 +158,43 @@ export default function MonthsScreen() {
                 ]}
               >
                 <ThemedText style={[styles.deltaText, { color: diffColor }]}>
-                  {lastTotal === 0
-                    ? "No data last month"
-                    : `${arrow} ${formatMoney(Math.abs(diff))} (${diff > 0 ? "+" : ""}${pct}%)`}
+                  {deltaText}
                 </ThemedText>
               </View>
             </View>
 
-            <ThemedText
-              type="label"
-              themeColor="textSecondary"
-              style={styles.section}
-            >
-              All months
-            </ThemedText>
+            {/* Last 12 months */}
+            <View style={styles.chartWrap}>
+              <MonthChart totals={totals} />
+            </View>
+
+            {/* All months */}
+            <View style={styles.listHeader}>
+              <ThemedText type="smallBold">All months</ThemedText>
+              <ThemedText themeColor="textSecondary" style={styles.listMeta}>
+                {totals.length} {totals.length === 1 ? "month" : "months"},{" "}
+                {formatMoney(allTotal)} total
+              </ThemedText>
+            </View>
 
             {loaded && totals.length === 0 ? (
-              <View
-                style={[
-                  styles.empty,
-                  {
-                    backgroundColor: theme.backgroundElement,
-                    borderColor: theme.border,
-                  },
-                ]}
-              >
-                <ThemedText themeColor="textSecondary">
-                  No expenses yet.
+              <View style={styles.empty}>
+                <ThemedText style={styles.emptyEmoji}>📅</ThemedText>
+                <ThemedText style={styles.emptyTitle}>No months yet</ThemedText>
+                <ThemedText themeColor="textSecondary" style={styles.emptyText}>
+                  Log an expense on the Daily tab and it will show up here.
                 </ThemedText>
               </View>
             ) : (
-              <View style={styles.list}>
-                {totals.map(([key, total]) => (
+              <View>
+                {totals.map(([key, total], index) => (
                   <View
                     key={key}
                     style={[
                       styles.monthRow,
-                      {
-                        backgroundColor: theme.backgroundElement,
-                        borderColor: theme.border,
+                      index < totals.length - 1 && {
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: theme.border,
                       },
                     ]}
                   >
@@ -177,40 +220,47 @@ export default function MonthsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  title: { fontSize: 28, lineHeight: 34 },
-  subtitle: { fontSize: 14, lineHeight: 20, marginTop: Spacing.xs },
-  card: {
-    marginTop: Spacing.xl,
-    padding: Spacing.lg,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    gap: Spacing.lg,
-  },
-  compareRow: { flexDirection: "row", justifyContent: "space-between" },
-  compareCol: { gap: 2 },
-  compareRight: { alignItems: "flex-end" },
-  small: { fontSize: 13, lineHeight: 18 },
-  big: {
-    fontSize: 24,
-    lineHeight: 30,
+  title: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
+
+  hero: { marginTop: Spacing.xxl, gap: Spacing.xs },
+  heroLabel: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
+  total: {
+    fontSize: 56,
+    lineHeight: 62,
     fontWeight: "700",
+    letterSpacing: -2,
     fontVariant: ["tabular-nums"],
   },
   delta: {
     alignSelf: "flex-start",
+    marginTop: Spacing.xs,
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.sm - 2,
     borderRadius: Radius.pill,
   },
   deltaText: { fontSize: 13, lineHeight: 18, fontWeight: "700" },
-  section: { marginTop: Spacing.xl, marginBottom: Spacing.sm },
-  list: { gap: Spacing.sm },
-  monthRow: {
-    padding: Spacing.lg,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    gap: Spacing.sm,
+
+  chartWrap: { marginTop: Spacing.xl },
+  chart: { flexDirection: "row", gap: 6 },
+  chartCol: { flex: 1, alignItems: "center", gap: Spacing.sm },
+  chartTrack: {
+    height: CHART_HEIGHT,
+    width: "100%",
+    justifyContent: "flex-end",
   },
+  chartBar: { width: "100%", borderRadius: Radius.pill },
+  chartLabel: { fontSize: 10, lineHeight: 14, fontWeight: "500" },
+  chartLabelNow: { fontWeight: "700" },
+
+  listHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginTop: Spacing.xxl,
+    marginBottom: Spacing.xs,
+  },
+  listMeta: { fontSize: 13, lineHeight: 18, fontVariant: ["tabular-nums"] },
+  monthRow: { paddingVertical: Spacing.lg, gap: Spacing.sm },
   monthTop: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -222,15 +272,16 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
+
   empty: {
-    padding: Spacing.xl,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    marginTop: Spacing.xxl,
+    paddingVertical: Spacing.xl,
     alignItems: "center",
     gap: Spacing.xs,
   },
-  errorTitle: { fontSize: 16, lineHeight: 22, fontWeight: "700" },
-  errorText: { textAlign: "center", fontSize: 14, lineHeight: 20 },
+  emptyEmoji: { fontSize: 40, lineHeight: 48, marginBottom: Spacing.xs },
+  emptyTitle: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
+  emptyText: { textAlign: "center", fontSize: 14, lineHeight: 20 },
   retryButton: {
     marginTop: Spacing.sm,
     paddingHorizontal: Spacing.lg,

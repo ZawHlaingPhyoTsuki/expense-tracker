@@ -4,8 +4,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddExpenseModal } from "@/components/add-expense-modal";
 import { CategoryBreakdown } from "@/components/category-breakdown";
+import { DailyStrip } from "@/components/daily-strip";
 import { DeleteExpenseDialog } from "@/components/delete-expense-dialog";
-import { ExpenseRow } from "@/components/expense-row";
+import { ExpenseRow, ROW_ICON_SIZE } from "@/components/expense-row";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -13,9 +14,24 @@ import { Radius, Spacing } from "@/constants/theme";
 import type { Expense } from "@/db/schema";
 import { useMonthExpenses } from "@/hooks/use-month-expenses";
 import { useTheme } from "@/hooks/use-theme";
-import { addMonths, startOfMonth } from "@/lib/dates";
+import { addDays, addMonths, isSameDay, startOfMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { averagePerDay, summarizeMonth } from "@/lib/stats";
+
+function Divider() {
+  const theme = useTheme();
+  return (
+    <View
+      style={[
+        styles.divider,
+        {
+          backgroundColor: theme.border,
+          marginLeft: ROW_ICON_SIZE + Spacing.md,
+        },
+      ]}
+    />
+  );
+}
 
 export default function DailyScreen() {
   const theme = useTheme();
@@ -33,51 +49,37 @@ export default function DailyScreen() {
   );
   const avg = averagePerDay(total, month);
 
+  const monthName = month.toLocaleDateString("en-GB", { month: "long" });
+  const heroLabel = isCurrentMonth
+    ? "Spent this month"
+    : `Spent in ${monthName}`;
+
   const header = error ? undefined : (
     <View style={styles.header}>
-      {/* Month switcher */}
       <MonthSwitcher
         month={month}
         onShift={(d) => setMonth(addMonths(month, d))}
         disableNext={isCurrentMonth}
       />
 
-      {/* Summary card */}
-      <View
-        style={[
-          styles.summaryCard,
-          {
-            backgroundColor: theme.backgroundElement,
-            borderColor: theme.border,
-          },
-        ]}
-      >
-        <ThemedText type="label" themeColor="textSecondary">
-          Spent this month
+      {/* Hero: sits directly on the background, no card */}
+      <View style={styles.hero}>
+        <ThemedText themeColor="textSecondary" style={styles.heroLabel}>
+          {heroLabel}
         </ThemedText>
-        <ThemedText style={styles.total}>{formatMoney(total)}</ThemedText>
-        <View style={styles.stats}>
-          <View style={styles.stat}>
-            <ThemedText style={styles.statValue}>{rows.length}</ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.statLabel}>
-              {rows.length === 1 ? "expense" : "expenses"}
-            </ThemedText>
-          </View>
-          <View
-            style={[styles.statDivider, { backgroundColor: theme.border }]}
-          />
-          <View style={styles.stat}>
-            <ThemedText style={styles.statValue}>
-              {formatMoney(avg)}
-            </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.statLabel}>
-              avg / day
-            </ThemedText>
-          </View>
+        <ThemedText style={styles.total} adjustsFontSizeToFit numberOfLines={1}>
+          {formatMoney(total)}
+        </ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.heroMeta}>
+          {rows.length} {rows.length === 1 ? "expense" : "expenses"},{" "}
+          {formatMoney(avg)} a day
+        </ThemedText>
+
+        <View style={styles.strip}>
+          <DailyStrip rows={rows} month={month} />
         </View>
       </View>
 
-      {/* Category breakdown */}
       <CategoryBreakdown breakdown={breakdown} total={total} />
     </View>
   );
@@ -87,19 +89,15 @@ export default function DailyScreen() {
       <SectionList
         sections={sections}
         keyExtractor={(item) => String(item.id)}
+        stickySectionHeadersEnabled
         ListHeaderComponent={header}
+        ItemSeparatorComponent={Divider}
         ListEmptyComponent={
           error ? (
-            <View
-              style={[
-                styles.empty,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.border,
-                },
-              ]}
-            >
-              <ThemedText style={styles.emptyTitle}>Could not load expenses</ThemedText>
+            <View style={styles.empty}>
+              <ThemedText style={styles.emptyTitle}>
+                Could not load expenses
+              </ThemedText>
               <ThemedText themeColor="textSecondary" style={styles.emptyText}>
                 Check your database and try again.
               </ThemedText>
@@ -121,18 +119,11 @@ export default function DailyScreen() {
               </Pressable>
             </View>
           ) : loaded ? (
-            <View
-              style={[
-                styles.empty,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.border,
-                },
-              ]}
-            >
+            <View style={styles.empty}>
+              <ThemedText style={styles.emptyEmoji}>🧾</ThemedText>
               <ThemedText style={styles.emptyTitle}>No expenses yet</ThemedText>
               <ThemedText themeColor="textSecondary" style={styles.emptyText}>
-                Tap + to log your first expense for this month.
+                Tap + to log your first one for {monthName}.
               </ThemedText>
             </View>
           ) : undefined
@@ -144,27 +135,49 @@ export default function DailyScreen() {
             </ThemedText>
           ) : undefined
         }
-        renderSectionHeader={({ section }) => (
-          <ThemedView style={styles.sectionHeader}>
-            <ThemedText type="smallBold">{section.title}</ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.sectionTotal}>
-              {formatMoney(section.total)}
-            </ThemedText>
-          </ThemedView>
-        )}
+        renderSectionHeader={({ section }) => {
+          const day = new Date(section.data[0].spentAt);
+          const now = new Date();
+          const relative = isSameDay(day, now)
+            ? "Today"
+            : isSameDay(day, addDays(now, -1))
+              ? "Yesterday"
+              : null;
+          return (
+            <ThemedView style={styles.sectionHeader}>
+              <View style={styles.sectionTitleRow}>
+                <ThemedText type="smallBold">
+                  {relative ?? section.title}
+                </ThemedText>
+                {relative ? (
+                  <ThemedText
+                    themeColor="textSecondary"
+                    style={styles.sectionDate}
+                  >
+                    {section.title}
+                  </ThemedText>
+                ) : null}
+              </View>
+              <ThemedText
+                themeColor="textSecondary"
+                style={styles.sectionTotal}
+              >
+                {formatMoney(section.total)}
+              </ThemedText>
+            </ThemedView>
+          );
+        }}
         renderItem={({ item }) => (
-          <View style={styles.rowWrap}>
-            <ExpenseRow
-              item={item}
-              onPress={(expense) => setForm({ expense })}
-              onLongPress={setToDelete}
-            />
-          </View>
+          <ExpenseRow
+            item={item}
+            onPress={(expense) => setForm({ expense })}
+            onLongPress={setToDelete}
+          />
         )}
         contentContainerStyle={{
           paddingTop: insets.top + Spacing.lg,
           paddingHorizontal: Spacing.xl,
-          paddingBottom: insets.bottom + 96,
+          paddingBottom: 112,
         }}
       />
 
@@ -179,12 +192,12 @@ export default function DailyScreen() {
           styles.fab,
           {
             backgroundColor: theme.accent,
-            bottom: insets.bottom + Spacing.lg,
+            bottom: Spacing.lg,
             opacity: pressed ? 0.85 : 1,
           },
         ]}
       >
-        <ThemedText style={[styles.fabText, { color: theme.onAccent }]}>
+        <ThemedText style={[styles.fabPlus, { color: theme.onAccent }]}>
           +
         </ThemedText>
       </Pressable>
@@ -208,35 +221,19 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { marginBottom: Spacing.sm },
 
-  summaryCard: {
-    marginTop: Spacing.lg,
-    padding: Spacing.xl,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    gap: Spacing.sm,
-  },
+  hero: { marginTop: Spacing.xxl },
+  heroLabel: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
   total: {
-    fontSize: 44,
-    lineHeight: 48,
+    fontSize: 56,
+    lineHeight: 62,
     fontWeight: "700",
-    letterSpacing: -1.5,
+    letterSpacing: -2,
     fontVariant: ["tabular-nums"],
   },
-  stats: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.lg,
-    marginTop: Spacing.xs,
-  },
-  stat: { gap: 2 },
-  statValue: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  statLabel: { fontSize: 13, lineHeight: 18 },
-  statDivider: { width: 1, height: 30 },
+  heroMeta: { fontSize: 14, lineHeight: 20, marginTop: Spacing.xs },
+  strip: { marginTop: Spacing.xl },
+
+  divider: { height: StyleSheet.hairlineWidth },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -244,21 +241,26 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xl,
     paddingBottom: Spacing.sm,
   },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: Spacing.sm,
+  },
+  sectionDate: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
   sectionTotal: {
     fontSize: 13,
     lineHeight: 18,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
-  rowWrap: { marginBottom: Spacing.sm },
+
   empty: {
-    marginTop: Spacing.xl,
-    padding: Spacing.xl,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
+    marginTop: Spacing.xxl,
+    paddingVertical: Spacing.xl,
     alignItems: "center",
     gap: Spacing.xs,
   },
+  emptyEmoji: { fontSize: 40, lineHeight: 48, marginBottom: Spacing.xs },
   emptyTitle: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
   emptyText: { textAlign: "center", fontSize: 14, lineHeight: 20 },
   retryButton: {
@@ -269,7 +271,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   retryText: { fontSize: 14, fontWeight: "700" },
-  hint: { textAlign: "center", fontSize: 12, marginTop: Spacing.lg },
+  hint: { textAlign: "center", fontSize: 12, marginTop: Spacing.xl },
+
   fab: {
     position: "absolute",
     right: Spacing.xl,
@@ -280,9 +283,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     elevation: 6,
     shadowColor: "#000",
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.2,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
-  fabText: { fontSize: 32, lineHeight: 36, fontWeight: "500", marginTop: -2 },
+  fabPlus: { fontSize: 32, lineHeight: 36, fontWeight: "500", marginTop: -2 },
 });

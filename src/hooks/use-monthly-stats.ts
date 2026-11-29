@@ -20,8 +20,11 @@ export function useMonthlyStats() {
 
   const loaded = updatedAt !== undefined;
   const totals = useMemo(() => totalsByMonth(data ?? []), [data]);
-  const thisMonth = startOfMonth();
-  const stats = useMemo(() => compareMonths(totals, thisMonth), [totals, thisMonth]);
+  const thisMonth = useMemo(() => startOfMonth(), []);
+  const stats = useMemo(
+    () => compareMonths(totals, thisMonth),
+    [totals, thisMonth],
+  );
   
   const allTotal = useMemo(() => totals.reduce((sum, [, t]) => sum + t, 0), [totals]);
   const max = useMemo(() => Math.max(1, ...totals.map(([, t]) => t)), [totals]);

@@ -1,7 +1,6 @@
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { Radius, Spacing } from "@/constants/theme";
-import { Bar } from "@/components/bar";
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import { emojiFor } from "@/lib/categories";
@@ -12,51 +11,52 @@ type Props = { breakdown: [string, number][]; total: number };
 export function CategoryBreakdown({ breakdown, total }: Props) {
   const theme = useTheme();
   if (breakdown.length === 0 || total === 0) return null;
+
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-      ]}
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      // bleed to the screen edges while keeping the first pill aligned
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
     >
-      <ThemedText type="label" themeColor="textSecondary">
-        Where it went
-      </ThemedText>
-      <View style={styles.list}>
-        {breakdown.map(([cat, sum]) => (
-          <View key={cat} style={styles.row}>
-            <ThemedText style={styles.label} numberOfLines={1}>
-              {emojiFor(cat)}
-              {"  "}
-              {cat}
-            </ThemedText>
-            <Bar ratio={sum / total} />
-            <ThemedText themeColor="textSecondary" style={styles.value}>
-              {formatMoney(sum)}
+      {breakdown.map(([cat, sum]) => (
+        <View
+          key={cat}
+          accessible
+          accessibilityLabel={`${cat}, ${formatMoney(sum)}, ${Math.round((sum / total) * 100)} percent`}
+          style={[styles.pill, { backgroundColor: theme.backgroundSubtle }]}
+        >
+          <ThemedText style={styles.emoji}>{emojiFor(cat)}</ThemedText>
+          <View>
+            <ThemedText style={styles.name}>{cat}</ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.meta}>
+              {formatMoney(sum)}, {Math.round((sum / total) * 100)}%
             </ThemedText>
           </View>
-        ))}
-      </View>
-    </View>
+        </View>
+      ))}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginTop: Spacing.xl,
-    padding: Spacing.lg,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    gap: Spacing.md,
+  scroll: { marginHorizontal: -Spacing.xl, marginTop: Spacing.xl },
+  content: { paddingHorizontal: Spacing.xl, gap: Spacing.sm },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.sm + 2,
+    paddingLeft: Spacing.md,
+    paddingRight: Spacing.lg,
+    borderRadius: Radius.pill,
   },
-  list: { gap: Spacing.md },
-  row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  label: { width: 104, fontSize: 14, lineHeight: 20 },
-  value: {
-    width: 76,
-    textAlign: "right",
-    fontSize: 13,
-    lineHeight: 18,
+  emoji: { fontSize: 20, lineHeight: 26 },
+  name: { fontSize: 14, lineHeight: 18, fontWeight: "700" },
+  meta: {
+    fontSize: 12,
+    lineHeight: 16,
     fontVariant: ["tabular-nums"],
   },
 });
