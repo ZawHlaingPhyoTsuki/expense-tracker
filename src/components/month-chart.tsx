@@ -1,5 +1,12 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
 import { Radius, Spacing } from "@/constants/theme";
@@ -9,6 +16,48 @@ import { formatMoney } from "@/lib/money";
 
 const CHART_MONTHS = 12;
 const CHART_HEIGHT = 96;
+
+type BarProps = {
+  height: number;
+  color: string;
+  opacity: number;
+  index: number;
+  animateKey: number;
+};
+
+function ChartBar({ height, color, opacity, index, animateKey }: BarProps) {
+  const reducedMotion = useReducedMotion();
+  const h = useSharedValue(reducedMotion ? height : 0);
+  const lastKey = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      h.set(height);
+      lastKey.current = animateKey;
+      return;
+    }
+    if (lastKey.current !== animateKey) {
+      lastKey.current = animateKey;
+      h.set(0);
+      h.set(
+        withDelay(
+          Math.min(index * 8, 90),
+          withTiming(height, { duration: 160 }),
+        ),
+      );
+      return;
+    }
+    h.set(withTiming(height, { duration: 150 }));
+  }, [animateKey, h, height, index, reducedMotion]);
+
+  const style = useAnimatedStyle(() => ({ height: h.value }));
+
+  return (
+    <Animated.View
+      style={[styles.chartBar, { backgroundColor: color, opacity }, style]}
+    />
+  );
+}
 
 /** Last 12 calendar months, oldest on the left, current month highlighted. */
 export function MonthChart({ totals }: { totals: [number, number][] }) {
@@ -32,7 +81,7 @@ export function MonthChart({ totals }: { totals: [number, number][] }) {
 
   return (
     <View style={styles.chart}>
-      {items.map((item) => {
+      {items.map((item, index) => {
         const height =
           item.total > 0 ? Math.max(8, (item.total / max) * CHART_HEIGHT) : 4;
         return (
@@ -43,16 +92,14 @@ export function MonthChart({ totals }: { totals: [number, number][] }) {
             accessibilityLabel={`${item.label}, ${formatMoney(item.total)}`}
           >
             <View style={styles.chartTrack}>
-              <View
-                style={[
-                  styles.chartBar,
-                  {
-                    height,
-                    backgroundColor:
-                      item.total > 0 ? theme.accent : theme.backgroundSubtle,
-                    opacity: item.total > 0 && !item.current ? 0.5 : 1,
-                  },
-                ]}
+              <ChartBar
+                height={height}
+                color={
+                  item.total > 0 ? theme.accent : theme.backgroundSubtle
+                }
+                opacity={item.total > 0 && !item.current ? 0.5 : 1}
+                index={index}
+                animateKey={monthKey}
               />
             </View>
             <ThemedText
