@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -9,6 +9,12 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { eq } from "drizzle-orm";
@@ -36,6 +42,8 @@ function formatAmountInput(minor: number) {
     : (minor / 100).toFixed(2).replace(/\.?0+$/, "");
 }
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 function Chip({
   label,
   active,
@@ -46,17 +54,31 @@ function Chip({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={onPress}
+      onPressIn={() => {
+        if (reducedMotion) return;
+        scale.set(withTiming(0.96, { duration: 100 }));
+      }}
+      onPressOut={() => {
+        if (reducedMotion) return;
+        scale.set(withTiming(1, { duration: 120 }));
+      }}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         {
           backgroundColor: active ? theme.accent : theme.backgroundSubtle,
-          opacity: pressed ? 0.75 : 1,
         },
+        animatedStyle,
       ]}
     >
       <ThemedText
@@ -68,7 +90,7 @@ function Chip({
       >
         {label}
       </ThemedText>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -104,6 +126,23 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
   const parsed = parseAmount(amount);
   const hasPlus = amount.includes("+");
   const previewInvalid = hasPlus && parsed === null;
+  const reducedMotion = useReducedMotion();
+  const previewOpacity = useSharedValue(1);
+  const wasPlus = useRef(hasPlus);
+
+  useEffect(() => {
+    if (hasPlus && !wasPlus.current) {
+      previewOpacity.set(reducedMotion ? 1 : 0);
+      previewOpacity.set(reducedMotion ? 1 : withTiming(1, { duration: 150 }));
+    } else if (!hasPlus) {
+      previewOpacity.set(1);
+    }
+    wasPlus.current = hasPlus;
+  }, [hasPlus, previewOpacity, reducedMotion]);
+
+  const previewAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: previewOpacity.value,
+  }));
 
   function pickDate() {
     DateTimePickerAndroid.open({
@@ -232,24 +271,26 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                   <ThemedText style={styles.plusText}>+</ThemedText>
                 </Pressable>
               </View>
-              <ThemedText
-                style={[
-                  styles.preview,
-                  {
-                    color: previewInvalid
-                      ? theme.danger
-                      : hasPlus
-                        ? theme.accent
-                        : theme.textSecondary,
-                  },
-                ]}
-              >
-                {previewInvalid
-                  ? "Check the numbers"
-                  : hasPlus
-                    ? `= ${formatMoney(parsed ?? 0)}`
-                    : "Add several amounts with +, like 45+25"}
-              </ThemedText>
+              <Animated.View style={previewAnimatedStyle}>
+                <ThemedText
+                  style={[
+                    styles.preview,
+                    {
+                      color: previewInvalid
+                        ? theme.danger
+                        : hasPlus
+                          ? theme.accent
+                          : theme.textSecondary,
+                    },
+                  ]}
+                >
+                  {previewInvalid
+                    ? "Check the numbers"
+                    : hasPlus
+                      ? `= ${formatMoney(parsed ?? 0)}`
+                      : "Add several amounts with +, like 45+25"}
+                </ThemedText>
+              </Animated.View>
             </View>
 
             <View style={styles.section}>

@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import { Pressable, SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 
 import { AddExpenseModal } from "@/components/add-expense-modal";
 import { CategoryBreakdown } from "@/components/category-breakdown";
@@ -18,6 +24,8 @@ import { addDays, addMonths, isSameDay, startOfMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { averagePerDay, summarizeMonth } from "@/lib/stats";
 import { SymbolView } from "expo-symbols";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 function Divider() {
   const theme = useTheme();
@@ -37,6 +45,11 @@ function Divider() {
 export default function DailyScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
+  const fabScale = useSharedValue(1);
+  const fabStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: fabScale.value }],
+  }));
   const [month, setMonth] = useState(() => startOfMonth());
   const [form, setForm] = useState<{ expense?: Expense } | null>(null);
   const [addKey, setAddKey] = useState(0);
@@ -190,20 +203,28 @@ export default function DailyScreen() {
         }}
       />
 
-      <Pressable
+      <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel="Add expense"
         onPress={() => {
           setAddKey((k) => k + 1);
           setForm({});
         }}
-        style={({ pressed }) => [
+        onPressIn={() => {
+          if (reducedMotion) return;
+          fabScale.set(withSpring(0.92, { damping: 28, stiffness: 320 }));
+        }}
+        onPressOut={() => {
+          if (reducedMotion) return;
+          fabScale.set(withSpring(1, { damping: 28, stiffness: 320 }));
+        }}
+        style={[
           styles.fab,
           {
             backgroundColor: theme.accent,
             bottom: Spacing.lg,
-            opacity: pressed ? 0.85 : 1,
           },
+          fabStyle,
         ]}
       >
         <SymbolView
@@ -212,7 +233,7 @@ export default function DailyScreen() {
           tintColor={theme.onAccent}
           weight="semibold"
         />
-      </Pressable>
+      </AnimatedPressable>
 
       <AddExpenseModal
         key={form?.expense ? `edit-${form.expense.id}` : `add-${addKey}`}

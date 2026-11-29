@@ -1,5 +1,12 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 
 import { Radius, Spacing } from "@/constants/theme";
 import { ThemedText } from "@/components/themed-text";
@@ -16,6 +23,43 @@ function ordinal(n: number) {
   if (n % 10 === 2) return `${n}nd`;
   if (n % 10 === 3) return `${n}rd`;
   return `${n}th`;
+}
+
+type BarProps = {
+  height: number;
+  color: string;
+  opacity: number;
+  index: number;
+  animateKey: number;
+};
+
+function DailyBar({ height, color, opacity, index, animateKey }: BarProps) {
+  const reducedMotion = useReducedMotion();
+  const h = useSharedValue(reducedMotion ? height : 0);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      h.set(height);
+      return;
+    }
+    h.set(0);
+    h.set(
+      withDelay(
+        Math.min(index * 8, 90),
+        withTiming(height, { duration: 160 }),
+      ),
+    );
+  }, [animateKey, h, height, index, reducedMotion]);
+
+  const style = useAnimatedStyle(() => ({
+    height: h.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[styles.bar, { backgroundColor: color, opacity }, style]}
+    />
+  );
 }
 
 type Props = { rows: Expense[]; month: Date };
@@ -46,6 +90,7 @@ export function DailyStrip({ rows, month }: Props) {
   }, [rows, month]);
 
   const hasData = sums.some((s) => s > 0);
+  const monthKey = startOfMonth(month).getTime();
 
   return (
     <View
@@ -62,17 +107,13 @@ export function DailyStrip({ rows, month }: Props) {
           const isToday = day === today;
           const height = sum > 0 ? Math.max(8, (sum / max) * MAX_HEIGHT) : 4;
           return (
-            <View
+            <DailyBar
               key={day}
-              style={[
-                styles.bar,
-                {
-                  height,
-                  backgroundColor:
-                    sum > 0 ? theme.accent : theme.backgroundSubtle,
-                  opacity: sum > 0 && !isToday ? 0.5 : 1,
-                },
-              ]}
+              height={height}
+              color={sum > 0 ? theme.accent : theme.backgroundSubtle}
+              opacity={sum > 0 && !isToday ? 0.5 : 1}
+              index={i}
+              animateKey={monthKey}
             />
           );
         })}
