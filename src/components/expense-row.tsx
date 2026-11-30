@@ -14,6 +14,7 @@ import type { Expense } from "@/db/schema";
 import { emojiFor } from "@/lib/categories";
 import { formatTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 export const ROW_ICON_SIZE = 44;
 
@@ -25,6 +26,7 @@ type Props = {
 
 export function ExpenseRow({ item, onPress, onLongPress }: Props) {
   const theme = useTheme();
+  const { currency } = useThemePreference();
   const reducedMotion = useReducedMotion();
   const opacity = useSharedValue(reducedMotion ? 1 : 0);
   const translateY = useSharedValue(reducedMotion ? 0 : 8);
@@ -70,7 +72,9 @@ export function ExpenseRow({ item, onPress, onLongPress }: Props) {
             {item.note ? `${item.category}, ${time}` : time}
           </ThemedText>
         </View>
-        <ThemedText style={styles.amount}>{formatMoney(item.amount)}</ThemedText>
+        <ThemedText style={styles.amount}>
+          {formatMoney(item.amount, currency)}
+        </ThemedText>
       </Animated.View>
     </Pressable>
   );

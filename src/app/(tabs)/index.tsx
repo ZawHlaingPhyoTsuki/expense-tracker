@@ -26,6 +26,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { addDays, addMonths, isSameDay, startOfMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { averagePerDay, summarizeMonth } from "@/lib/stats";
+import { useThemePreference } from "@/providers/theme-preference";
 import { SymbolView } from "expo-symbols";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -47,6 +48,7 @@ function Divider() {
 
 export default function DailyScreen() {
   const theme = useTheme();
+  const { currency } = useThemePreference();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const fabScale = useSharedValue(1);
@@ -103,11 +105,11 @@ export default function DailyScreen() {
               adjustsFontSizeToFit
               numberOfLines={1}
             >
-              {formatMoney(total)}
+              {formatMoney(total, currency)}
             </ThemedText>
             <ThemedText themeColor="textSecondary" style={styles.heroMeta}>
               {rows.length} {rows.length === 1 ? "expense" : "expenses"},{" "}
-              {formatMoney(avg)} a day
+              {formatMoney(avg, currency)} a day
             </ThemedText>
 
             <View style={styles.strip}>
@@ -172,7 +174,7 @@ export default function DailyScreen() {
                 themeColor="textSecondary"
                 style={styles.sectionTotal}
               >
-                {formatMoney(section.total)}
+                {formatMoney(section.total, currency)}
               </ThemedText>
             </ThemedView>
           );

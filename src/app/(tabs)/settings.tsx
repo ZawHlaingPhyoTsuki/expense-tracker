@@ -14,6 +14,7 @@ import Animated, {
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Radius, Spacing, THEMES, type ThemeId } from "@/constants/theme";
+import { CURRENCIES } from "@/lib/money";
 import { useTheme } from "@/hooks/use-theme";
 import {
   useThemePreference,
@@ -77,6 +78,7 @@ function ThemeTile({
   accentColor,
   borderColor,
   onAccent,
+  currency,
   onPress,
   reducedMotion,
 }: {
@@ -86,6 +88,7 @@ function ThemeTile({
   accentColor: string;
   borderColor: string;
   onAccent: string;
+  currency: string;
   onPress: () => void;
   reducedMotion: boolean;
 }) {
@@ -146,7 +149,7 @@ function ThemeTile({
         style={[styles.tile, { backgroundColor: p.background }, tileStyle]}
       >
         <ThemedText style={[styles.tileAmount, { color: p.text }]}>
-          ฿1,240
+          {currency}1,240
         </ThemedText>
         <View
           style={[styles.tileTrack, { backgroundColor: p.backgroundSubtle }]}
@@ -187,8 +190,15 @@ function ThemeTile({
 export default function SettingsScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { colorMode, setColorMode, themeId, setThemeId, resolvedScheme } =
-    useThemePreference();
+  const {
+    colorMode,
+    setColorMode,
+    themeId,
+    setThemeId,
+    currency,
+    setCurrency,
+    resolvedScheme,
+  } = useThemePreference();
   const reducedMotion = useReducedMotion();
   const pillX = useSharedValue(0);
   const segmentWidth = useSharedValue(0);
@@ -294,10 +304,46 @@ export default function SettingsScreen() {
                 accentColor={theme.accent}
                 borderColor={theme.border}
                 onAccent={theme.onAccent}
+                currency={currency}
                 onPress={() => setThemeId(item.id as ThemeId)}
                 reducedMotion={reducedMotion}
               />
             ))}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <ThemedText type="smallBold">Currency</ThemedText>
+          <View style={styles.currencyGrid}>
+            {CURRENCIES.map((item) => {
+              const selected = currency === item;
+              return (
+                <Pressable
+                  key={item}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setCurrency(item)}
+                  style={({ pressed }) => [
+                    styles.currencyChip,
+                    {
+                      backgroundColor: selected
+                        ? theme.accent
+                        : theme.backgroundSubtle,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <ThemedText
+                    style={[
+                      styles.currencyLabel,
+                      { color: selected ? theme.onAccent : theme.text },
+                    ]}
+                  >
+                    {item}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       </ScrollView>
@@ -376,4 +422,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkMark: { fontSize: 11, lineHeight: 14, fontWeight: "700" },
+  currencyGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+  currencyChip: {
+    minWidth: 52,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm + 2,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+  },
+  currencyLabel: { fontSize: 15, lineHeight: 20, fontWeight: "700" },
 });
