@@ -18,6 +18,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { eq } from "drizzle-orm";
+import * as Haptics from "expo-haptics";
 
 import { Radius, Spacing } from "@/constants/theme";
 import { ThemedInput } from "@/components/themed-input";
@@ -183,6 +184,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
       } else {
         await db.insert(expensesTable).values(values);
       }
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       onClose();
     } catch {
       Alert.alert("Could not save expense", "Please try again.");

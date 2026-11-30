@@ -11,7 +11,6 @@
 - **Search and filter** — Search expenses by note or category. Tap a daily-strip bar to show that day, or tap a category pill to filter.
 - **Custom categories** — Add a categories table and small editor; replace the fixed seven categories.
 - **Smarter add flow** — Remember last category, put most-used categories first, and offer "repeat last expense".
-- **Haptics** — Light haptic on save, delete, and month change.
 
 ## Later
 

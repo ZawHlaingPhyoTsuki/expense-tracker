@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Modal, Pressable, StyleSheet, View } from "react-native";
 import { eq } from "drizzle-orm";
+import * as Haptics from "expo-haptics";
 
 import { Radius, Spacing } from "@/constants/theme";
 import { ThemedText } from "@/components/themed-text";
@@ -25,6 +26,7 @@ export function DeleteExpenseDialog({ expense, onClose }: Props) {
     setDeleting(true);
     try {
       await db.delete(expensesTable).where(eq(expensesTable.id, expense.id));
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setDeleting(false);
       onClose();
     } catch {
