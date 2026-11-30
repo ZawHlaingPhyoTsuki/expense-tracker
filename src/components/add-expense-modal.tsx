@@ -35,7 +35,8 @@ import {
   startOfDay,
   withTimeOf,
 } from "@/lib/dates";
-import { CURRENCY, formatMoney, parseAmount } from "@/lib/money";
+import { formatMoney, parseAmount } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 function formatAmountInput(minor: number) {
   return minor % 100 === 0
@@ -103,6 +104,7 @@ type Props = {
 
 export function AddExpenseModal({ visible, onClose, expense }: Props) {
   const theme = useTheme();
+  const { currency } = useThemePreference();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -243,7 +245,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
             <View style={styles.amountBlock}>
               <View style={styles.amountRow}>
                 <ThemedText themeColor="textSecondary" style={styles.currency}>
-                  {CURRENCY}
+                  {currency}
                 </ThemedText>
                 <TextInput
                   value={amount}
@@ -253,7 +255,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                   keyboardType="decimal-pad"
                   autoFocus
                   selectionColor={theme.accent}
-                  accessibilityLabel={`Amount in ${CURRENCY}`}
+                  accessibilityLabel={`Amount in ${currency}`}
                   style={[styles.amountInput, { color: theme.text }]}
                 />
                 <Pressable
@@ -289,7 +291,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                   {previewInvalid
                     ? "Check the numbers"
                     : hasPlus
-                      ? `= ${formatMoney(parsed ?? 0)}`
+                      ? `= ${formatMoney(parsed ?? 0, currency)}`
                       : "Add several amounts with +, like 45+25"}
                 </ThemedText>
               </Animated.View>
@@ -376,7 +378,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                 {saving
                   ? "Saving…"
                   : parsed !== null
-                    ? `Save ${formatMoney(parsed)}`
+                    ? `Save ${formatMoney(parsed, currency)}`
                     : expense
                       ? "Save changes"
                       : "Save expense"}

@@ -10,11 +10,13 @@ import { expensesTable, type Expense } from "@/db/schema";
 import { useTheme } from "@/hooks/use-theme";
 import { emojiFor } from "@/lib/categories";
 import { formatMoney } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 type Props = { expense: Expense | null; onClose: () => void };
 
 export function DeleteExpenseDialog({ expense, onClose }: Props) {
   const theme = useTheme();
+  const { currency } = useThemePreference();
   const [deleting, setDeleting] = useState(false);
 
   function close() {
@@ -67,7 +69,7 @@ export function DeleteExpenseDialog({ expense, onClose }: Props) {
                 {expense.note || expense.category}
               </ThemedText>
               <ThemedText style={styles.previewAmount}>
-                {formatMoney(expense.amount)}
+                {formatMoney(expense.amount, currency)}
               </ThemedText>
             </View>
           ) : null}

@@ -16,6 +16,7 @@ import {
   type AppPalette,
   type ThemeId,
 } from "@/constants/theme";
+import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/money";
 
 export type ColorMode = "system" | "light" | "dark";
 
@@ -24,12 +25,15 @@ type ThemePreferenceContextValue = {
   setColorMode: (mode: ColorMode) => void;
   themeId: ThemeId;
   setThemeId: (id: ThemeId) => void;
+  currency: string;
+  setCurrency: (currency: string) => void;
   resolvedScheme: "light" | "dark";
   palette: AppPalette;
 };
 
 const COLOR_MODE_KEY = "theme.colorMode";
 const THEME_ID_KEY = "theme.id";
+const CURRENCY_KEY = "app.currency";
 
 const ThemePreferenceContext = createContext<ThemePreferenceContextValue | null>(
   null,
@@ -57,10 +61,22 @@ function readStoredThemeId(): ThemeId {
   }
 }
 
+function readStoredCurrency(): string {
+  try {
+    const value = Storage.getItemSync(CURRENCY_KEY);
+    return value && CURRENCIES.includes(value as (typeof CURRENCIES)[number])
+      ? value
+      : DEFAULT_CURRENCY;
+  } catch {
+    return DEFAULT_CURRENCY;
+  }
+}
+
 export function ThemePreferenceProvider({ children }: PropsWithChildren) {
   const systemScheme = useRNColorScheme();
   const [colorMode, setColorModeState] = useState<ColorMode>(readStoredColorMode);
   const [themeId, setThemeIdState] = useState<ThemeId>(readStoredThemeId);
+  const [currency, setCurrencyState] = useState<string>(readStoredCurrency);
 
   useEffect(() => {
     Appearance.setColorScheme(
@@ -98,9 +114,27 @@ export function ThemePreferenceProvider({ children }: PropsWithChildren) {
     }
   }, []);
 
+  const setCurrency = useCallback((next: string) => {
+    setCurrencyState(next);
+    try {
+      Storage.setItemSync(CURRENCY_KEY, next);
+    } catch (error) {
+      console.warn("Could not save currency", error);
+    }
+  }, []);
+
   const value = useMemo(
-    () => ({ colorMode, setColorMode, themeId, setThemeId, resolvedScheme, palette }),
-    [colorMode, setColorMode, themeId, setThemeId, resolvedScheme, palette],
+    () => ({
+      colorMode,
+      setColorMode,
+      themeId,
+      setThemeId,
+      currency,
+      setCurrency,
+      resolvedScheme,
+      palette,
+    }),
+    [colorMode, setColorMode, themeId, setThemeId, currency, setCurrency, resolvedScheme, palette],
   );
 
   return (

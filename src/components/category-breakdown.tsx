@@ -5,11 +5,13 @@ import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import { emojiFor } from "@/lib/categories";
 import { formatMoney } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 type Props = { breakdown: [string, number][]; total: number };
 
 export function CategoryBreakdown({ breakdown, total }: Props) {
   const theme = useTheme();
+  const { currency } = useThemePreference();
   if (breakdown.length === 0 || total === 0) return null;
 
   return (
@@ -24,14 +26,14 @@ export function CategoryBreakdown({ breakdown, total }: Props) {
         <View
           key={cat}
           accessible
-          accessibilityLabel={`${cat}, ${formatMoney(sum)}, ${Math.round((sum / total) * 100)} percent`}
+          accessibilityLabel={`${cat}, ${formatMoney(sum, currency)}, ${Math.round((sum / total) * 100)} percent`}
           style={[styles.pill, { backgroundColor: theme.backgroundSubtle }]}
         >
           <ThemedText style={styles.emoji}>{emojiFor(cat)}</ThemedText>
           <View>
             <ThemedText style={styles.name}>{cat}</ThemedText>
             <ThemedText themeColor="textSecondary" style={styles.meta}>
-              {formatMoney(sum)}, {Math.round((sum / total) * 100)}%
+              {formatMoney(sum, currency)}, {Math.round((sum / total) * 100)}%
             </ThemedText>
           </View>
         </View>
