@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLocalSearchParams } from "expo-router";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -12,11 +13,13 @@ import { AddExpenseModal } from "@/components/add-expense-modal";
 import { CategoryBreakdown } from "@/components/category-breakdown";
 import { DailyStrip } from "@/components/daily-strip";
 import { DeleteExpenseDialog } from "@/components/delete-expense-dialog";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
 import { ExpenseRow, ROW_ICON_SIZE } from "@/components/expense-row";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Radius, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import type { Expense } from "@/db/schema";
 import { useMonthExpenses } from "@/hooks/use-month-expenses";
 import { useTheme } from "@/hooks/use-theme";
@@ -51,6 +54,14 @@ export default function DailyScreen() {
     transform: [{ scale: fabScale.value }],
   }));
   const [month, setMonth] = useState(() => startOfMonth());
+  const params = useLocalSearchParams<{ month?: string | string[] }>();
+  const rawMonth = Array.isArray(params.month) ? params.month[0] : params.month;
+  const paramMonth = rawMonth ? Number(rawMonth) : NaN;
+  const [prevParamMonth, setPrevParamMonth] = useState<number | null>(null);
+  if (!Number.isNaN(paramMonth) && paramMonth !== prevParamMonth) {
+    setPrevParamMonth(paramMonth);
+    setMonth(startOfMonth(new Date(paramMonth)));
+  }
   const [form, setForm] = useState<{ expense?: Expense } | null>(null);
   const [addKey, setAddKey] = useState(0);
   const [toDelete, setToDelete] = useState<Expense | null>(null);
@@ -69,28 +80,7 @@ export default function DailyScreen() {
     : `Spent in ${monthName}`;
 
   const errorBanner = error ? (
-    <View style={styles.empty}>
-      <ThemedText style={styles.emptyTitle}>Could not load expenses</ThemedText>
-      <ThemedText themeColor="textSecondary" style={styles.emptyText}>
-        Check your database and try again.
-      </ThemedText>
-      <Pressable
-        accessibilityRole="button"
-        onPress={retry}
-        style={({ pressed }) => [
-          styles.retryButton,
-          {
-            backgroundColor: theme.accentSoft,
-            borderColor: theme.accent,
-            opacity: pressed ? 0.8 : 1,
-          },
-        ]}
-      >
-        <ThemedText style={[styles.retryText, { color: theme.accent }]}>
-          Retry
-        </ThemedText>
-      </Pressable>
-    </View>
+    <ErrorState title="Could not load expenses" onRetry={retry} />
   ) : null;
 
   const header = (
@@ -141,13 +131,11 @@ export default function DailyScreen() {
         ItemSeparatorComponent={Divider}
         ListEmptyComponent={
           !error && loaded ? (
-            <View style={styles.empty}>
-              <ThemedText style={styles.emptyEmoji}>🧾</ThemedText>
-              <ThemedText style={styles.emptyTitle}>No expenses yet</ThemedText>
-              <ThemedText themeColor="textSecondary" style={styles.emptyText}>
-                Tap + to log your first one for {monthName}.
-              </ThemedText>
-            </View>
+            <EmptyState
+              emoji="🧾"
+              title="No expenses yet"
+              text={`Tap + to log your first one for ${monthName}.`}
+            />
           ) : undefined
         }
         ListFooterComponent={
@@ -287,23 +275,6 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
 
-  empty: {
-    marginTop: Spacing.xxl,
-    paddingVertical: Spacing.xl,
-    alignItems: "center",
-    gap: Spacing.xs,
-  },
-  emptyEmoji: { fontSize: 40, lineHeight: 48, marginBottom: Spacing.xs },
-  emptyTitle: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
-  emptyText: { textAlign: "center", fontSize: 14, lineHeight: 20 },
-  retryButton: {
-    marginTop: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-  },
-  retryText: { fontSize: 14, fontWeight: "700" },
   hint: { textAlign: "center", fontSize: 12, marginTop: Spacing.xl },
 
   fab: {

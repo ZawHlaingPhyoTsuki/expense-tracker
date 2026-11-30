@@ -1,37 +1,22 @@
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Bar } from "@/components/bar";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
 import { MonthChart } from "@/components/month-chart";
+import { MonthDelta } from "@/components/month-delta";
+import { MonthRow } from "@/components/month-row";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Radius, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useMonthlyStats } from "@/hooks/use-monthly-stats";
-import { useTheme } from "@/hooks/use-theme";
-import { addMonths, longMonth, monthLabel } from "@/lib/dates";
+import { longMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 
 export default function MonthsScreen() {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { totals, stats, thisMonth, allTotal, max, loaded, error, retry } =
     useMonthlyStats();
-
-  const { thisTotal, lastTotal, diff, pct } = stats;
-  const lastName = longMonth(addMonths(thisMonth, -1));
-
-  const diffColor =
-    diff > 0 ? theme.danger : diff < 0 ? theme.good : theme.textSecondary;
-  const arrow = diff > 0 ? "↑" : diff < 0 ? "↓" : "";
-
-  const deltaText =
-    lastTotal === 0
-      ? `Nothing recorded in ${lastName}`
-      : diff === 0
-        ? `Same as ${lastName}`
-        : `${arrow} ${formatMoney(Math.abs(diff))}${
-            pct !== null ? ` (${diff > 0 ? "+" : ""}${pct}%)` : ""
-          } vs ${lastName}`;
 
   return (
     <ThemedView style={styles.screen}>
@@ -47,33 +32,9 @@ export default function MonthsScreen() {
         </ThemedText>
 
         {error ? (
-          <View style={styles.empty}>
-            <ThemedText style={styles.emptyTitle}>
-              Could not load months
-            </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.emptyText}>
-              Check your database and try again.
-            </ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              onPress={retry}
-              style={({ pressed }) => [
-                styles.retryButton,
-                {
-                  backgroundColor: theme.accentSoft,
-                  borderColor: theme.accent,
-                  opacity: pressed ? 0.8 : 1,
-                },
-              ]}
-            >
-              <ThemedText style={[styles.retryText, { color: theme.accent }]}>
-                Retry
-              </ThemedText>
-            </Pressable>
-          </View>
+          <ErrorState title="Could not load months" onRetry={retry} />
         ) : (
           <>
-            {/* Hero */}
             <View style={styles.hero}>
               <ThemedText themeColor="textSecondary" style={styles.heroLabel}>
                 {longMonth(thisMonth)} so far
@@ -83,18 +44,14 @@ export default function MonthsScreen() {
                 adjustsFontSizeToFit
                 numberOfLines={1}
               >
-                {formatMoney(thisTotal)}
+                {formatMoney(stats.thisTotal)}
               </ThemedText>
-              <View
-                style={[
-                  styles.delta,
-                  { backgroundColor: theme.backgroundSubtle },
-                ]}
-              >
-                <ThemedText style={[styles.deltaText, { color: diffColor }]}>
-                  {deltaText}
-                </ThemedText>
-              </View>
+              <MonthDelta
+                thisMonth={thisMonth}
+                lastTotal={stats.lastTotal}
+                diff={stats.diff}
+                pct={stats.pct}
+              />
             </View>
 
             {/* Last 12 months */}
@@ -111,39 +68,23 @@ export default function MonthsScreen() {
               </ThemedText>
             </View>
 
+            {/* Monthly list */}
             {loaded && totals.length === 0 ? (
-              <View style={styles.empty}>
-                <ThemedText style={styles.emptyEmoji}>📅</ThemedText>
-                <ThemedText style={styles.emptyTitle}>No months yet</ThemedText>
-                <ThemedText themeColor="textSecondary" style={styles.emptyText}>
-                  Log an expense on the Daily tab and it will show up here.
-                </ThemedText>
-              </View>
+              <EmptyState
+                emoji="📅"
+                title="No months yet"
+                text="Log an expense on the Daily tab and it will show up here."
+              />
             ) : (
-              <View>
-                {totals.map(([key, total], index) => (
-                  <View
-                    key={key}
-                    style={[
-                      styles.monthRow,
-                      index < totals.length - 1 && {
-                        borderBottomWidth: StyleSheet.hairlineWidth,
-                        borderBottomColor: theme.border,
-                      },
-                    ]}
-                  >
-                    <View style={styles.monthTop}>
-                      <ThemedText style={styles.monthLabel}>
-                        {monthLabel(new Date(key))}
-                      </ThemedText>
-                      <ThemedText style={styles.monthValue}>
-                        {formatMoney(total)}
-                      </ThemedText>
-                    </View>
-                    <Bar ratio={total / max} />
-                  </View>
-                ))}
-              </View>
+              totals.map(([key, total], index) => (
+                <MonthRow
+                  key={key}
+                  monthKey={key}
+                  total={total}
+                  max={max}
+                  isLast={index === totals.length - 1}
+                />
+              ))
             )}
           </>
         )}
@@ -165,14 +106,6 @@ const styles = StyleSheet.create({
     letterSpacing: -2,
     fontVariant: ["tabular-nums"],
   },
-  delta: {
-    alignSelf: "flex-start",
-    marginTop: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm - 2,
-    borderRadius: Radius.pill,
-  },
-  deltaText: { fontSize: 13, lineHeight: 18, fontWeight: "700" },
 
   chartWrap: { marginTop: Spacing.xl },
 
@@ -184,34 +117,4 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xs,
   },
   listMeta: { fontSize: 13, lineHeight: 18, fontVariant: ["tabular-nums"] },
-  monthRow: { paddingVertical: Spacing.lg, gap: Spacing.sm },
-  monthTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  monthLabel: { fontSize: 15, fontWeight: "600" },
-  monthValue: {
-    fontSize: 15,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-
-  empty: {
-    marginTop: Spacing.xxl,
-    paddingVertical: Spacing.xl,
-    alignItems: "center",
-    gap: Spacing.xs,
-  },
-  emptyEmoji: { fontSize: 40, lineHeight: 48, marginBottom: Spacing.xs },
-  emptyTitle: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
-  emptyText: { textAlign: "center", fontSize: 14, lineHeight: 20 },
-  retryButton: {
-    marginTop: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-  },
-  retryText: { fontSize: 14, fontWeight: "700" },
 });

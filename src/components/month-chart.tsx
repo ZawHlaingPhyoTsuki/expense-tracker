@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -85,11 +86,20 @@ export function MonthChart({ totals }: { totals: [number, number][] }) {
         const height =
           item.total > 0 ? Math.max(8, (item.total / max) * CHART_HEIGHT) : 4;
         return (
-          <View
+          <Pressable
             key={item.key}
-            style={styles.chartCol}
-            accessible
+            accessibilityRole="button"
             accessibilityLabel={`${item.label}, ${formatMoney(item.total)}`}
+            onPress={() =>
+              router.navigate({
+                pathname: "/(tabs)",
+                params: { month: String(item.key) },
+              })
+            }
+            style={({ pressed }) => [
+              styles.chartCol,
+              pressed && { opacity: 0.7 },
+            ]}
           >
             <View style={styles.chartTrack}>
               <ChartBar
@@ -109,7 +119,7 @@ export function MonthChart({ totals }: { totals: [number, number][] }) {
             >
               {item.label}
             </ThemedText>
-          </View>
+          </Pressable>
         );
       })}
     </View>

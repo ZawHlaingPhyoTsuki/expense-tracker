@@ -5,7 +5,6 @@
 - **Backup and export** — Data lives only in local SQLite; uninstall/phone loss loses everything. Add "Export CSV" in Settings (`expo-file-system` + `expo-sharing`), then add import as a follow-up.
 - **Monthly budget** — Set one number in Settings, show "฿X left" on the home hero, and tint the daily strip when over pace.
 - **Undo instead of delete dialog** — Delete immediately, show a snackbar with "Undo" for a few seconds. Keep confirmation only if needed.
-- **Tap a month to jump to it** — On Months, tapping a row or chart bar should open Daily on that month.
 
 ## Worth doing next
 
