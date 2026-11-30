@@ -149,8 +149,8 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
       value: date,
       mode: "date",
       maximumDate: new Date(), // no future dates
-      onChange: (event, picked) => {
-        if (event.type === "set" && picked) setDate(startOfDay(picked));
+      onValueChange: (_event, picked) => {
+        if (picked) setDate(startOfDay(picked));
       },
     });
   }
