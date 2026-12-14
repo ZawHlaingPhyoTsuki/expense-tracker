@@ -14,7 +14,6 @@
 
 ## Later
 
-- **Currency setting** — `฿` is hardcoded in `src/lib/money.ts`.
 - **Daily reminder notification** — Remind user to log expenses.
 - **Home screen widget / quick-add shortcut**.
 

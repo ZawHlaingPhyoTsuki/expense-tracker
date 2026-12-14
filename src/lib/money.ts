@@ -1,4 +1,8 @@
-export const CURRENCY = "฿";
+export const DEFAULT_CURRENCY = "฿";
+export const CURRENCY = DEFAULT_CURRENCY;
+
+export const CURRENCIES = ["฿", "Ks"] as const;
+export type Currency = (typeof CURRENCIES)[number];
 
 /**
  * "45+25" -> 7000, "12,5" -> 1250.
@@ -18,11 +22,11 @@ export function parseAmount(input: string): number | null {
 }
 
 /** 7000 -> "฿70", 7050 -> "฿70.50" */
-export function formatMoney(minor: number): string {
+export function formatMoney(minor: number, currency = DEFAULT_CURRENCY): string {
   const whole = minor % 100 === 0;
   const value = (minor / 100).toLocaleString("en-US", {
     minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: whole ? 0 : 2,
   });
-  return `${CURRENCY}${value}`;
+  return `${currency}${value}`;
 }

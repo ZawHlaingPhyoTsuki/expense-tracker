@@ -5,6 +5,7 @@ import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import { addMonths, longMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 type Props = {
   thisMonth: Date;
@@ -15,6 +16,7 @@ type Props = {
 
 export function MonthDelta({ thisMonth, lastTotal, diff, pct }: Props) {
   const theme = useTheme();
+  const { currency } = useThemePreference();
   const lastName = longMonth(addMonths(thisMonth, -1));
 
   let text: string;
@@ -26,7 +28,7 @@ export function MonthDelta({ thisMonth, lastTotal, diff, pct }: Props) {
     const arrow = diff > 0 ? "↑" : "↓";
     const sign = diff > 0 ? "+" : "";
     const percent = pct !== null ? ` (${sign}${pct}%)` : "";
-    text = `${arrow} ${formatMoney(Math.abs(diff))}${percent} vs ${lastName}`;
+    text = `${arrow} ${formatMoney(Math.abs(diff), currency)}${percent} vs ${lastName}`;
   }
 
   const color =

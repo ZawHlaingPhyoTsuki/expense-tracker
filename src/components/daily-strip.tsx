@@ -14,6 +14,7 @@ import type { Expense } from "@/db/schema";
 import { useTheme } from "@/hooks/use-theme";
 import { daysInMonth, startOfMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 const MAX_HEIGHT = 64;
 
@@ -74,6 +75,7 @@ type Props = { rows: Expense[]; month: Date };
 /** One bar per calendar day of the month. Height = that day's spending. */
 export function DailyStrip({ rows, month }: Props) {
   const theme = useTheme();
+  const { currency } = useThemePreference();
 
   const { sums, max, today, peakDay } = useMemo(() => {
     const monthStart = startOfMonth(month).getTime();
@@ -104,7 +106,7 @@ export function DailyStrip({ rows, month }: Props) {
       accessible
       accessibilityLabel={
         hasData
-          ? `Daily spending. Highest day was the ${ordinal(peakDay)} at ${formatMoney(sums[peakDay - 1])}.`
+          ? `Daily spending. Highest day was the ${ordinal(peakDay)} at ${formatMoney(sums[peakDay - 1], currency)}.`
           : "Daily spending. No expenses yet."
       }
     >

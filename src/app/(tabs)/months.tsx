@@ -12,9 +12,11 @@ import { Spacing } from "@/constants/theme";
 import { useMonthlyStats } from "@/hooks/use-monthly-stats";
 import { longMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 export default function MonthsScreen() {
   const insets = useSafeAreaInsets();
+  const { currency } = useThemePreference();
   const { totals, stats, thisMonth, allTotal, max, loaded, error, retry } =
     useMonthlyStats();
 
@@ -44,7 +46,7 @@ export default function MonthsScreen() {
                 adjustsFontSizeToFit
                 numberOfLines={1}
               >
-                {formatMoney(stats.thisTotal)}
+                {formatMoney(stats.thisTotal, currency)}
               </ThemedText>
               <MonthDelta
                 thisMonth={thisMonth}
@@ -64,7 +66,7 @@ export default function MonthsScreen() {
               <ThemedText type="smallBold">All months</ThemedText>
               <ThemedText themeColor="textSecondary" style={styles.listMeta}>
                 {totals.length} {totals.length === 1 ? "month" : "months"},{" "}
-                {formatMoney(allTotal)} total
+                {formatMoney(allTotal, currency)} total
               </ThemedText>
             </View>
 

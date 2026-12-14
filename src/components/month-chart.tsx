@@ -14,6 +14,7 @@ import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { addMonths, shortMonth, startOfMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 const CHART_MONTHS = 12;
 const CHART_HEIGHT = 96;
@@ -63,6 +64,7 @@ function ChartBar({ height, color, opacity, index, animateKey }: BarProps) {
 /** Last 12 calendar months, oldest on the left, current month highlighted. */
 export function MonthChart({ totals }: { totals: [number, number][] }) {
   const theme = useTheme();
+  const { currency } = useThemePreference();
   const monthKey = startOfMonth().getTime();
 
   const { items, max } = useMemo(() => {
@@ -89,7 +91,7 @@ export function MonthChart({ totals }: { totals: [number, number][] }) {
           <Pressable
             key={item.key}
             accessibilityRole="button"
-            accessibilityLabel={`${item.label}, ${formatMoney(item.total)}`}
+            accessibilityLabel={`${item.label}, ${formatMoney(item.total, currency)}`}
             onPress={() =>
               router.navigate({
                 pathname: "/(tabs)",

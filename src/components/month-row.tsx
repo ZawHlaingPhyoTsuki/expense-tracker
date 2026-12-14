@@ -7,11 +7,13 @@ import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { monthLabel } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { useThemePreference } from "@/providers/theme-preference";
 
 type Props = { monthKey: number; total: number; max: number; isLast: boolean };
 
 export function MonthRow({ monthKey, total, max, isLast }: Props) {
   const theme = useTheme();
+  const { currency } = useThemePreference();
   const label = monthLabel(new Date(monthKey));
 
   return (
@@ -35,7 +37,9 @@ export function MonthRow({ monthKey, total, max, isLast }: Props) {
     >
       <View style={styles.top}>
         <ThemedText style={styles.label}>{label}</ThemedText>
-        <ThemedText style={styles.value}>{formatMoney(total)}</ThemedText>
+        <ThemedText style={styles.value}>
+          {formatMoney(total, currency)}
+        </ThemedText>
       </View>
       <Bar ratio={total / max} />
     </Pressable>

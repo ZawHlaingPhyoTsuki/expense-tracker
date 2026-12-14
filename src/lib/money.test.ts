@@ -35,4 +35,8 @@ describe("formatMoney", () => {
     expect(formatMoney(7000)).toBe("฿70");
     expect(formatMoney(7050)).toBe("฿70.50");
   });
+
+  test("supports custom currency symbol", () => {
+    expect(formatMoney(7000, "Ks")).toBe("Ks70");
+  });
 });
