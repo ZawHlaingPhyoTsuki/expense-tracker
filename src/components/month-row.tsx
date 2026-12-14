@@ -21,7 +21,7 @@ export function MonthRow({ monthKey, total, max, isLast }: Props) {
       onPress={() =>
         router.navigate({
           pathname: "/(tabs)",
-          params: { month: String(monthKey) },
+          params: { month: String(monthKey), at: String(Date.now()) },
         })
       }
       style={({ pressed }) => [

@@ -74,10 +74,11 @@ function Chip({
       }}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={[
+      style={({ pressed }: { pressed: boolean }) => [
         styles.chip,
         {
           backgroundColor: active ? theme.accent : theme.backgroundSubtle,
+          opacity: pressed ? 0.85 : 1,
         },
         animatedStyle,
       ]}
@@ -263,7 +264,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                   onPress={() =>
                     setAmount((a) => (a && !a.endsWith("+") ? a + "+" : a))
                   }
-                  style={({ pressed }) => [
+                  style={({ pressed }: { pressed: boolean }) => [
                     styles.plus,
                     {
                       backgroundColor: theme.backgroundSubtle,
@@ -377,7 +378,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
               disabled={saving}
               accessibilityRole="button"
               accessibilityState={{ disabled: saving }}
-              style={({ pressed }) => [
+              style={({ pressed }: { pressed: boolean }) => [
                 styles.save,
                 {
                   backgroundColor: theme.accent,

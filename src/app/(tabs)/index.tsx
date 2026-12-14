@@ -199,11 +199,12 @@ export default function DailyScreen() {
           if (reducedMotion) return;
           fabScale.set(withSpring(1, { damping: 28, stiffness: 320 }));
         }}
-        style={[
+        style={({ pressed }: { pressed: boolean }) => [
           styles.fab,
           {
             backgroundColor: theme.accent,
             bottom: Spacing.lg,
+            opacity: pressed ? 0.85 : 1,
           },
           fabStyle,
         ]}

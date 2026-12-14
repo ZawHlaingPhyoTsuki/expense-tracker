@@ -93,7 +93,7 @@ export function MonthChart({ totals }: { totals: [number, number][] }) {
             onPress={() =>
               router.navigate({
                 pathname: "/(tabs)",
-                params: { month: String(item.key) },
+                params: { month: String(item.key), at: String(Date.now()) },
               })
             }
             style={({ pressed }) => [
