@@ -6,6 +6,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
 
 import { AddExpenseModal } from "@/components/add-expense-modal";
@@ -48,8 +49,10 @@ export default function DailyScreen() {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const fabScale = useSharedValue(1);
+  const fabOpacity = useSharedValue(1);
   const fabStyle = useAnimatedStyle(() => ({
     transform: [{ scale: fabScale.value }],
+    opacity: fabOpacity.value,
   }));
   const [form, setForm] = useState<{ expense?: Expense } | null>(null);
   const [addKey, setAddKey] = useState(0);
@@ -192,19 +195,20 @@ export default function DailyScreen() {
           setForm({});
         }}
         onPressIn={() => {
+          fabOpacity.set(withTiming(0.85, { duration: 100 }));
           if (reducedMotion) return;
           fabScale.set(withSpring(0.92, { damping: 28, stiffness: 320 }));
         }}
         onPressOut={() => {
+          fabOpacity.set(withTiming(1, { duration: 120 }));
           if (reducedMotion) return;
           fabScale.set(withSpring(1, { damping: 28, stiffness: 320 }));
         }}
-        style={({ pressed }: { pressed: boolean }) => [
+        style={[
           styles.fab,
           {
             backgroundColor: theme.accent,
             bottom: Spacing.lg,
-            opacity: pressed ? 0.85 : 1,
           },
           fabStyle,
         ]}

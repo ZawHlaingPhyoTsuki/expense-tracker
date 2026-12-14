@@ -57,28 +57,31 @@ function Chip({
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
+    opacity: opacity.value,
   }));
 
   return (
     <AnimatedPressable
       onPress={onPress}
       onPressIn={() => {
+        opacity.set(withTiming(0.85, { duration: 100 }));
         if (reducedMotion) return;
         scale.set(withTiming(0.96, { duration: 100 }));
       }}
       onPressOut={() => {
+        opacity.set(withTiming(1, { duration: 120 }));
         if (reducedMotion) return;
         scale.set(withTiming(1, { duration: 120 }));
       }}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={({ pressed }: { pressed: boolean }) => [
+      style={[
         styles.chip,
         {
           backgroundColor: active ? theme.accent : theme.backgroundSubtle,
-          opacity: pressed ? 0.85 : 1,
         },
         animatedStyle,
       ]}
