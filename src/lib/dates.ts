@@ -30,6 +30,14 @@ export const daysInMonth = (d: Date) =>
 export const isSameDay = (a: Date, b: Date) =>
   startOfDay(a).getTime() === startOfDay(b).getTime();
 
+/** "Today", "Yesterday", or null for anything older. */
+export const relativeDayLabel = (ts: number, now = new Date()) => {
+  const day = new Date(ts);
+  if (isSameDay(day, now)) return "Today";
+  if (isSameDay(day, addDays(now, -1))) return "Yesterday";
+  return null;
+};
+
 export const monthLabel = (d: Date) =>
   d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 

@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Pressable, SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLocalSearchParams } from "expo-router";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -21,11 +20,10 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
 import type { Expense } from "@/db/schema";
-import { useMonthExpenses } from "@/hooks/use-month-expenses";
+import { useDailyScreen } from "@/hooks/use-daily-screen";
 import { useTheme } from "@/hooks/use-theme";
-import { addDays, addMonths, isSameDay, startOfMonth } from "@/lib/dates";
+import { relativeDayLabel } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { averagePerDay, summarizeMonth } from "@/lib/stats";
 import { SymbolView } from "expo-symbols";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -53,31 +51,26 @@ export default function DailyScreen() {
   const fabStyle = useAnimatedStyle(() => ({
     transform: [{ scale: fabScale.value }],
   }));
-  const [month, setMonth] = useState(() => startOfMonth());
-  const params = useLocalSearchParams<{ month?: string | string[] }>();
-  const rawMonth = Array.isArray(params.month) ? params.month[0] : params.month;
-  const paramMonth = rawMonth ? Number(rawMonth) : NaN;
-  const [prevParamMonth, setPrevParamMonth] = useState<number | null>(null);
-  if (!Number.isNaN(paramMonth) && paramMonth !== prevParamMonth) {
-    setPrevParamMonth(paramMonth);
-    setMonth(startOfMonth(new Date(paramMonth)));
-  }
   const [form, setForm] = useState<{ expense?: Expense } | null>(null);
   const [addKey, setAddKey] = useState(0);
   const [toDelete, setToDelete] = useState<Expense | null>(null);
-  const { rows, loaded, error, retry } = useMonthExpenses(month);
-
-  const isCurrentMonth = month.getTime() === startOfMonth().getTime();
-  const { total, breakdown, sections } = useMemo(
-    () => summarizeMonth(rows),
-    [rows],
-  );
-  const avg = averagePerDay(total, month);
-
-  const monthName = month.toLocaleDateString("en-GB", { month: "long" });
-  const heroLabel = isCurrentMonth
-    ? "Spent this month"
-    : `Spent in ${monthName}`;
+  const {
+    month,
+    shiftMonth,
+    isCurrentMonth,
+    monthName,
+    heroLabel,
+    summary,
+    activeFilter,
+    toggleFilter,
+    filteredRows,
+    total,
+    sections,
+    avg,
+    loaded,
+    error,
+    retry,
+  } = useDailyScreen();
 
   const errorBanner = error ? (
     <ErrorState title="Could not load expenses" onRetry={retry} />
@@ -87,7 +80,7 @@ export default function DailyScreen() {
     <View style={styles.header}>
       <MonthSwitcher
         month={month}
-        onShift={(d) => setMonth(addMonths(month, d))}
+        onShift={shiftMonth}
         disableNext={isCurrentMonth}
       />
 
@@ -106,16 +99,22 @@ export default function DailyScreen() {
               {formatMoney(total)}
             </ThemedText>
             <ThemedText themeColor="textSecondary" style={styles.heroMeta}>
-              {rows.length} {rows.length === 1 ? "expense" : "expenses"},{" "}
+              {filteredRows.length}{" "}
+              {filteredRows.length === 1 ? "expense" : "expenses"},{" "}
               {formatMoney(avg)} a day
             </ThemedText>
 
             <View style={styles.strip}>
-              <DailyStrip rows={rows} month={month} />
+              <DailyStrip rows={filteredRows} month={month} />
             </View>
           </View>
 
-          <CategoryBreakdown breakdown={breakdown} total={total} />
+          <CategoryBreakdown
+            breakdown={summary.breakdown}
+            total={summary.total}
+            selected={activeFilter}
+            onSelect={toggleFilter}
+          />
         </>
       )}
     </View>
@@ -139,20 +138,14 @@ export default function DailyScreen() {
           ) : undefined
         }
         ListFooterComponent={
-          rows.length > 0 ? (
+          filteredRows.length > 0 ? (
             <ThemedText themeColor="textSecondary" style={styles.hint}>
               Tap an expense to edit it. Hold to delete.
             </ThemedText>
           ) : undefined
         }
         renderSectionHeader={({ section }) => {
-          const day = new Date(section.data[0].spentAt);
-          const now = new Date();
-          const relative = isSameDay(day, now)
-            ? "Today"
-            : isSameDay(day, addDays(now, -1))
-              ? "Yesterday"
-              : null;
+          const relative = relativeDayLabel(section.data[0].spentAt);
           return (
             <ThemedView style={styles.sectionHeader}>
               <View style={styles.sectionTitleRow}>
