@@ -27,7 +27,7 @@ import { ThemedView } from "@/components/themed-view";
 import { db } from "@/db/client";
 import { expensesTable, type Expense } from "@/db/schema";
 import { useTheme } from "@/hooks/use-theme";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, NOTE_SUGGESTIONS } from "@/lib/categories";
 import {
   addDays,
   formatShortDate,
@@ -123,6 +123,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
   const isToday = isSameDay(date, today);
   const isYesterday = isSameDay(date, yesterday);
   const isCustom = !isToday && !isYesterday;
+  const noteSuggestions = NOTE_SUGGESTIONS[category] ?? [];
 
   const parsed = parseAmount(amount);
   const hasPlus = amount.includes("+");
@@ -334,6 +335,18 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
 
             <View style={styles.section}>
               <ThemedText type="smallBold">Note</ThemedText>
+              {noteSuggestions.length > 0 && (
+                <View style={styles.chips}>
+                  {noteSuggestions.map((s) => (
+                    <Chip
+                      key={s}
+                      label={s}
+                      active={note === s}
+                      onPress={() => setNote(note === s ? "" : s)}
+                    />
+                  ))}
+                </View>
+              )}
               <ThemedInput
                 value={note}
                 onChangeText={setNote}
