@@ -39,12 +39,13 @@ export function CategoryBreakdown({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             accessibilityLabel={`${cat}, ${formatMoney(sum)}, ${Math.round((sum / total) * 100)} percent`}
-            style={[
+            style={({ pressed }) => [
               styles.pill,
               {
                 backgroundColor: active
                   ? theme.accent
                   : theme.backgroundSubtle,
+                opacity: pressed ? 0.85 : 1,
               },
             ]}
           >

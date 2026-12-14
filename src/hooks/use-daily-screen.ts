@@ -10,14 +10,22 @@ export function useDailyScreen() {
   const [month, setMonth] = useState(() => startOfMonth());
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
 
-  // ?month=<ms> jumps to a month picked on the Months tab.
-  const params = useLocalSearchParams<{ month?: string | string[] }>();
+  // ?month=<ms> jumps to a month picked on the Months tab. The `at` nonce
+  // changes on every pick, so selecting the same month twice still applies.
+  const params = useLocalSearchParams<{ month?: string; at?: string }>();
   const rawMonth = Array.isArray(params.month) ? params.month[0] : params.month;
-  const paramMonth = rawMonth ? Number(rawMonth) : NaN;
-  const [prevParamMonth, setPrevParamMonth] = useState<number | null>(null);
-  if (!Number.isNaN(paramMonth) && paramMonth !== prevParamMonth) {
-    setPrevParamMonth(paramMonth);
-    setMonth(startOfMonth(new Date(paramMonth)));
+  const rawAt = Array.isArray(params.at) ? params.at[0] : params.at;
+  const paramDate = rawMonth ? new Date(Number(rawMonth)) : null;
+  const marker = rawAt ?? rawMonth ?? null;
+  const [prevMarker, setPrevMarker] = useState<string | null>(null);
+  if (
+    paramDate &&
+    !Number.isNaN(paramDate.getTime()) &&
+    marker &&
+    marker !== prevMarker
+  ) {
+    setPrevMarker(marker);
+    setMonth(startOfMonth(paramDate));
   }
 
   const { rows, loaded, error, retry } = useMonthExpenses(month);
@@ -30,6 +38,10 @@ export function useDailyScreen() {
     categoryFilter && summary.breakdown.some(([cat]) => cat === categoryFilter)
       ? categoryFilter
       : null;
+  // Drop the stale selection once loaded, so it can't silently reappear later.
+  if (loaded && !error && categoryFilter && !activeFilter) {
+    setCategoryFilter(null);
+  }
 
   const filteredRows = useMemo(
     () =>

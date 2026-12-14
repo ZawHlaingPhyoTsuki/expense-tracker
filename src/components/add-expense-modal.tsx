@@ -57,18 +57,22 @@ function Chip({
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
+    opacity: opacity.value,
   }));
 
   return (
     <AnimatedPressable
       onPress={onPress}
       onPressIn={() => {
+        opacity.set(withTiming(0.85, { duration: 100 }));
         if (reducedMotion) return;
         scale.set(withTiming(0.96, { duration: 100 }));
       }}
       onPressOut={() => {
+        opacity.set(withTiming(1, { duration: 120 }));
         if (reducedMotion) return;
         scale.set(withTiming(1, { duration: 120 }));
       }}
@@ -263,7 +267,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                   onPress={() =>
                     setAmount((a) => (a && !a.endsWith("+") ? a + "+" : a))
                   }
-                  style={({ pressed }) => [
+                  style={({ pressed }: { pressed: boolean }) => [
                     styles.plus,
                     {
                       backgroundColor: theme.backgroundSubtle,
@@ -377,7 +381,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
               disabled={saving}
               accessibilityRole="button"
               accessibilityState={{ disabled: saving }}
-              style={({ pressed }) => [
+              style={({ pressed }: { pressed: boolean }) => [
                 styles.save,
                 {
                   backgroundColor: theme.accent,
