@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
+import * as Haptics from "expo-haptics";
 
 import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -28,7 +29,10 @@ export function MonthSwitcher({ month, onShift, disableNext }: Props) {
 
       <View style={[styles.group, { backgroundColor: theme.backgroundSubtle }]}>
         <Pressable
-          onPress={() => onShift(-1)}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onShift(-1);
+          }}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Previous month"
@@ -37,7 +41,10 @@ export function MonthSwitcher({ month, onShift, disableNext }: Props) {
           <ThemedText style={styles.arrow}>‹</ThemedText>
         </Pressable>
         <Pressable
-          onPress={() => onShift(1)}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onShift(1);
+          }}
           hitSlop={8}
           disabled={disableNext}
           accessibilityRole="button"

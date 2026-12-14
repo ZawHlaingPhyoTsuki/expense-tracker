@@ -18,6 +18,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { eq } from "drizzle-orm";
+import * as Haptics from "expo-haptics";
 
 import { Radius, Spacing } from "@/constants/theme";
 import { ThemedInput } from "@/components/themed-input";
@@ -26,7 +27,7 @@ import { ThemedView } from "@/components/themed-view";
 import { db } from "@/db/client";
 import { expensesTable, type Expense } from "@/db/schema";
 import { useTheme } from "@/hooks/use-theme";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, NOTE_SUGGESTIONS } from "@/lib/categories";
 import {
   addDays,
   formatShortDate,
@@ -122,6 +123,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
   const isToday = isSameDay(date, today);
   const isYesterday = isSameDay(date, yesterday);
   const isCustom = !isToday && !isYesterday;
+  const noteSuggestions = NOTE_SUGGESTIONS[category] ?? [];
 
   const parsed = parseAmount(amount);
   const hasPlus = amount.includes("+");
@@ -149,8 +151,8 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
       value: date,
       mode: "date",
       maximumDate: new Date(), // no future dates
-      onChange: (event, picked) => {
-        if (event.type === "set" && picked) setDate(startOfDay(picked));
+      onValueChange: (_event, picked) => {
+        if (picked) setDate(startOfDay(picked));
       },
     });
   }
@@ -183,6 +185,7 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
       } else {
         await db.insert(expensesTable).values(values);
       }
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       onClose();
     } catch {
       Alert.alert("Could not save expense", "Please try again.");
@@ -332,6 +335,18 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
 
             <View style={styles.section}>
               <ThemedText type="smallBold">Note</ThemedText>
+              {noteSuggestions.length > 0 && (
+                <View style={styles.chips}>
+                  {noteSuggestions.map((s) => (
+                    <Chip
+                      key={s}
+                      label={s}
+                      active={note === s}
+                      onPress={() => setNote(note === s ? "" : s)}
+                    />
+                  ))}
+                </View>
+              )}
               <ThemedInput
                 value={note}
                 onChangeText={setNote}

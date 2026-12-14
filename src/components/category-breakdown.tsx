@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Radius, Spacing } from "@/constants/theme";
 import { ThemedText } from "@/components/themed-text";
@@ -6,9 +6,19 @@ import { useTheme } from "@/hooks/use-theme";
 import { emojiFor } from "@/lib/categories";
 import { formatMoney } from "@/lib/money";
 
-type Props = { breakdown: [string, number][]; total: number };
+type Props = {
+  breakdown: [string, number][];
+  total: number;
+  selected?: string | null;
+  onSelect?: (category: string) => void;
+};
 
-export function CategoryBreakdown({ breakdown, total }: Props) {
+export function CategoryBreakdown({
+  breakdown,
+  total,
+  selected,
+  onSelect,
+}: Props) {
   const theme = useTheme();
   if (breakdown.length === 0 || total === 0) return null;
 
@@ -20,22 +30,43 @@ export function CategoryBreakdown({ breakdown, total }: Props) {
       style={styles.scroll}
       contentContainerStyle={styles.content}
     >
-      {breakdown.map(([cat, sum]) => (
-        <View
-          key={cat}
-          accessible
-          accessibilityLabel={`${cat}, ${formatMoney(sum)}, ${Math.round((sum / total) * 100)} percent`}
-          style={[styles.pill, { backgroundColor: theme.backgroundSubtle }]}
-        >
-          <ThemedText style={styles.emoji}>{emojiFor(cat)}</ThemedText>
-          <View>
-            <ThemedText style={styles.name}>{cat}</ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.meta}>
-              {formatMoney(sum)}, {Math.round((sum / total) * 100)}%
-            </ThemedText>
-          </View>
-        </View>
-      ))}
+      {breakdown.map(([cat, sum]) => {
+        const active = cat === selected;
+        return (
+          <Pressable
+            key={cat}
+            onPress={() => onSelect?.(cat)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={`${cat}, ${formatMoney(sum)}, ${Math.round((sum / total) * 100)} percent`}
+            style={[
+              styles.pill,
+              {
+                backgroundColor: active
+                  ? theme.accent
+                  : theme.backgroundSubtle,
+              },
+            ]}
+          >
+            <ThemedText style={styles.emoji}>{emojiFor(cat)}</ThemedText>
+            <View>
+              <ThemedText
+                style={[styles.name, { color: active ? theme.onAccent : theme.text }]}
+              >
+                {cat}
+              </ThemedText>
+              <ThemedText
+                style={[
+                  styles.meta,
+                  { color: active ? theme.onAccent : theme.textSecondary },
+                ]}
+              >
+                {formatMoney(sum)}, {Math.round((sum / total) * 100)}%
+              </ThemedText>
+            </View>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }
