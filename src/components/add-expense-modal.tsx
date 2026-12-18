@@ -31,6 +31,7 @@ import { CATEGORIES, NOTE_SUGGESTIONS } from "@/lib/categories";
 import {
   addDays,
   formatShortDate,
+  formatTime,
   isSameDay,
   startOfDay,
   withTimeOf,
@@ -117,8 +118,8 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
     () => expense?.category ?? CATEGORIES[0].key,
   );
   const [note, setNote] = useState(() => expense?.note ?? "");
-  const [date, setDate] = useState(() =>
-    startOfDay(new Date(expense?.spentAt ?? Date.now())),
+  const [date, setDate] = useState(
+    () => new Date(expense?.spentAt ?? Date.now()),
   );
   const [saving, setSaving] = useState(false);
 
@@ -156,7 +157,17 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
       mode: "date",
       maximumDate: new Date(), // no future dates
       onValueChange: (_event, picked) => {
-        if (picked) setDate(startOfDay(picked));
+        if (picked) setDate(withTimeOf(startOfDay(picked), date));
+      },
+    });
+  }
+
+  function pickTime() {
+    DateTimePickerAndroid.open({
+      value: date,
+      mode: "time",
+      onValueChange: (_event, picked) => {
+        if (picked) setDate(picked);
       },
     });
   }
@@ -173,10 +184,12 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
     }
 
     const original = expense ? new Date(expense.spentAt) : null;
-    const spentAt =
-      original && isSameDay(date, original)
+    const sameDayAsOriginal = original !== null && isSameDay(date, original);
+    const spentAt = isToday
+      ? sameDayAsOriginal
         ? original.getTime()
-        : withTimeOf(date, original ?? new Date()).getTime();
+        : Date.now()
+      : date.getTime();
     const values = { amount: minor, category, note: note.trim(), spentAt };
 
     setSaving(true);
@@ -320,12 +333,12 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                 <Chip
                   label="Today"
                   active={isToday}
-                  onPress={() => setDate(today)}
+                  onPress={() => setDate(new Date())}
                 />
                 <Chip
                   label="Yesterday"
                   active={isYesterday}
-                  onPress={() => setDate(yesterday)}
+                  onPress={() => setDate(withTimeOf(yesterday, date))}
                 />
                 <Chip
                   label={
@@ -334,6 +347,13 @@ export function AddExpenseModal({ visible, onClose, expense }: Props) {
                   active={isCustom}
                   onPress={pickDate}
                 />
+                {!isToday && (
+                  <Chip
+                    label={`🕒 ${formatTime(date.getTime())}`}
+                    active={false}
+                    onPress={pickTime}
+                  />
+                )}
               </View>
             </View>
 
